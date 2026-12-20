@@ -1,0 +1,690 @@
+'use strict';
+// 面板接口
+const crypto = require('node:crypto');
+const store = require('./store');
+const sec = require('./security');
+const core = require('./nodes');
+const U = require('./util');
+const { HttpError } = U;
+
+const GB = 1073741824;
+const LB = ['failover', 'roundrobin', 'random', 'leastconn'];
+const PROTO = ['tcp', 'udp', 'tcp+udp'];
+const MODES = ['aes', 'chacha', 'plain'];
+const db = () => store.db;
+
+/* ---------- 视图转换（不向前端泄露敏感字段） ---------- */
+function userView(u) {
+  return {
+    id: u.id, username: u.username, role: u.role, groupId: u.groupId, enabled: u.enabled,
+    quotaGB: u.quotaGB, usedBytes: u.usedBytes || 0, expireAt: u.expireAt || 0, speedMbps: u.speedMbps || 0,
+    maxRules: u.maxRules || 0, maxConn: u.maxConn || 0, resetMonthly: !!u.resetMonthly, note: u.note || '',
+    totp: !!u.totp?.enabled, createdAt: u.createdAt, state: core.userState(u) || '正常',
+    ruleCount: Object.values(db().rules).filter(r => r.userId === u.id).length,
+  };
+}
+function groupView(g, admin) {
+  const nodes = Object.values(db().nodes).filter(n => n.groupId === g.id);
+  const v = {
+    id: g.id, name: g.name, type: g.type, multiplier: g.multiplier, connectHost: g.connectHost || '',
+    portMin: g.portMin, portMax: g.portMax,
+  };
+  if (admin) Object.assign(v, {
+    userGroupIds: g.userGroupIds, tunnelPort: g.tunnelPort, tunnelMode: g.tunnelMode, token: g.token,
+    hideInProbe: !!g.hideInProbe, failoverGroupId: g.failoverGroupId || '', note: g.note || '',
+    trafficBytes: g.trafficBytes || 0, nodeCount: nodes.length, onlineCount: nodes.filter(n => core.isOnline(n.id)).length,
+  });
+  return v;
+}
+function ruleView(r) {
+  const d = db();
+  const entry = d.deviceGroups[r.entryGroupId];
+  const exit = r.exitGroupId ? d.deviceGroups[r.exitGroupId] : null;
+  return {
+    id: r.id, name: r.name, userId: r.userId, username: d.users[r.userId]?.username || '已删除',
+    entryGroupId: r.entryGroupId, entryName: entry?.name || '已删除', entryMultiplier: entry?.multiplier ?? 0, connectHost: entry?.connectHost || '',
+    exitGroupId: r.exitGroupId || '', exitName: exit?.name || '', exitMultiplier: exit?.multiplier ?? 0,
+    listenPort: r.listenPort, targets: r.targets, lb: r.lb, protocol: r.protocol, enabled: r.enabled,
+    allowPrivate: !!r.allowPrivate, proxyProtocol: !!r.proxyProtocol, trafficBytes: r.trafficBytes || 0,
+    todayBytes: d.stats.daily[U.dayKey()]?.rules?.[r.id] || 0, createdAt: r.createdAt, status: core.ruleStatus(r),
+  };
+}
+
+/* ---------- 权限辅助 ---------- */
+const isAdmin = u => u && u.role === 'admin';
+function needAdmin(ctx) { if (!isAdmin(ctx.user)) throw new HttpError(403, '需要管理员权限'); }
+function canUseGroup(user, g) {
+  if (!g) return false;
+  if (isAdmin(user)) return true;
+  return !g.userGroupIds?.length || g.userGroupIds.includes(user.groupId);
+}
+function ownRule(ctx, id) {
+  const r = db().rules[id];
+  if (!r || (!isAdmin(ctx.user) && r.userId !== ctx.user.id)) throw new HttpError(404, '规则不存在');
+  return r;
+}
+const randomPort = (min, max) => min + crypto.randomInt(max - min + 1);
+
+/* ---------- 规则校验 ---------- */
+function ruleInput(ctx, b, existing) {
+  const d = db();
+  const admin = isAdmin(ctx.user);
+  const ownerId = admin && b.userId ? String(b.userId) : existing ? existing.userId : ctx.user.id;
+  const owner = d.users[ownerId];
+  if (!owner) throw new HttpError(400, '所属用户不存在');
+
+  const name = U.str(b.name, { name: '规则名称', min: 1, max: 40 });
+  const entry = d.deviceGroups[String(b.entryGroupId || '')];
+  if (!entry || entry.type !== 'entry' || !canUseGroup(owner, entry)) throw new HttpError(400, '请选择可用的入口');
+  let exit = null;
+  if (b.exitGroupId) {
+    exit = d.deviceGroups[String(b.exitGroupId)];
+    if (!exit || exit.type !== 'exit' || !canUseGroup(owner, exit)) throw new HttpError(400, '请选择可用的出口');
+  }
+  const protocol = U.oneOf(String(b.protocol || 'tcp'), PROTO, '协议');
+  if (exit && protocol !== 'tcp') throw new HttpError(400, 'UDP 目前仅支持直连（不经出口）');
+  const lb = U.oneOf(String(b.lb || 'failover'), LB, '负载均衡策略');
+  const targets = U.targetList(b.targets);
+  const allowPrivate = admin ? U.bool(b.allowPrivate) : false; // 只有管理员能允许转发到内网地址
+
+  // 端口：0 表示随机；必须在入口允许范围内（管理员不受范围限制），且同一入口内不重复
+  const used = new Set(Object.values(d.rules).filter(r => r.entryGroupId === entry.id && r.id !== existing?.id).map(r => r.listenPort));
+  let port = U.int(b.listenPort, { name: '监听端口', min: 0, max: 65535, def: 0 });
+  const min = entry.portMin || d.settings.defaultPortMin, max = entry.portMax || d.settings.defaultPortMax;
+  if (port === 0) {
+    for (let i = 0; i < 200 && (!port || used.has(port)); i++) port = randomPort(min, max);
+    if (used.has(port)) throw new HttpError(400, '没有可用的随机端口，请手动指定');
+  } else {
+    if (!admin && (port < min || port > max)) throw new HttpError(400, `监听端口需在 ${min}-${max} 之间`);
+    if (port < 1) throw new HttpError(400, '监听端口不正确');
+    if (used.has(port)) throw new HttpError(400, `端口 ${port} 已被该入口的其他规则占用`);
+  }
+  if (!existing && owner.maxRules > 0) {
+    const n = Object.values(d.rules).filter(r => r.userId === owner.id).length;
+    if (n >= owner.maxRules) throw new HttpError(400, `规则数量已达上限（${owner.maxRules} 条）`);
+  }
+  return {
+    name, userId: owner.id, entryGroupId: entry.id, exitGroupId: exit ? exit.id : '', listenPort: port,
+    targets, lb, protocol, allowPrivate, proxyProtocol: U.bool(b.proxyProtocol),
+    enabled: b.enabled === undefined ? (existing ? existing.enabled : true) : U.bool(b.enabled),
+  };
+}
+
+/* ---------- 设备组校验 ---------- */
+function groupInput(b, existing) {
+  const d = db();
+  const type = existing ? existing.type : U.oneOf(String(b.type || ''), ['entry', 'exit'], '类型');
+  const ugs = (Array.isArray(b.userGroupIds) ? b.userGroupIds : []).map(String).filter(id => d.userGroups[id]);
+  const portMin = U.int(b.portMin, { name: '端口下限', min: 1, max: 65535, def: d.settings.defaultPortMin });
+  const portMax = U.int(b.portMax, { name: '端口上限', min: 1, max: 65535, def: d.settings.defaultPortMax });
+  if (portMin > portMax) throw new HttpError(400, '端口下限不能大于上限');
+  const out = {
+    name: U.str(b.name, { name: '名称', min: 1, max: 30 }),
+    multiplier: U.num(b.multiplier, { name: '倍率', min: 0, max: 100, def: 1 }),
+    userGroupIds: ugs,
+    connectHost: U.str(b.connectHost, { name: '连接地址', max: 253 }),
+    portMin, portMax,
+    hideInProbe: U.bool(b.hideInProbe),
+    note: U.str(b.note, { name: '备注', max: 200 }),
+  };
+  if (out.connectHost && !U.validHost(out.connectHost)) throw new HttpError(400, '连接地址应为域名或 IP');
+  if (type === 'exit') {
+    out.tunnelPort = U.int(b.tunnelPort, { name: '隧道端口', min: 1, max: 65535, def: 20443 });
+    out.tunnelMode = U.oneOf(String(b.tunnelMode || 'aes'), MODES, '隧道加密方式');
+    const fo = String(b.failoverGroupId || '');
+    if (fo) {
+      const g = d.deviceGroups[fo];
+      if (!g || g.type !== 'exit' || fo === existing?.id) throw new HttpError(400, '故障转移组必须是另一个出口组');
+    }
+    out.failoverGroupId = fo;
+  }
+  return { type, ...out };
+}
+
+/* ---------- 用户校验 ---------- */
+function userInput(b, existing) {
+  const d = db();
+  const out = {
+    role: U.oneOf(String(b.role || existing?.role || 'user'), ['user', 'admin'], '角色'),
+    groupId: d.userGroups[String(b.groupId || '')] ? String(b.groupId) : '',
+    enabled: b.enabled === undefined ? true : U.bool(b.enabled),
+    quotaGB: U.num(b.quotaGB, { name: '流量额度', min: 0, max: 1e9, def: 0 }),
+    expireAt: b.expireAt ? U.int(b.expireAt, { name: '到期时间', min: 0 }) : 0,
+    speedMbps: U.num(b.speedMbps, { name: '限速', min: 0, max: 1e6, def: 0 }),
+    maxRules: U.int(b.maxRules, { name: '规则上限', min: 0, max: 100000, def: 0 }),
+    maxConn: U.int(b.maxConn, { name: '连接数上限', min: 0, max: 1e7, def: 0 }),
+    resetMonthly: U.bool(b.resetMonthly),
+    note: U.str(b.note, { name: '备注', max: 200 }),
+  };
+  if (!existing) {
+    out.username = U.str(b.username, { name: '用户名', min: 3, max: 32 });
+    if (!/^[a-zA-Z0-9_.@-]+$/.test(out.username)) throw new HttpError(400, '用户名只能包含字母、数字和 _ . @ -');
+    if (Object.values(d.users).some(u => u.username.toLowerCase() === out.username.toLowerCase())) throw new HttpError(400, '用户名已存在');
+  }
+  return out;
+}
+
+/* ---------- 统计 ---------- */
+function trafficSeries(userId, days = 14) {
+  const out = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const k = U.dayKey(Date.now() - i * 86400e3);
+    const day = db().stats.daily[k];
+    out.push({ day: k.slice(5), bytes: day ? (userId ? day.users[userId] || 0 : day.total) : 0 });
+  }
+  return out;
+}
+
+/* =================================================================== */
+const routes = [];
+const route = (method, path, auth, fn) => routes.push({ method, re: new RegExp('^' + path.replace(/:(\w+)/g, '(?<$1>[^/]+)') + '$'), auth, fn });
+
+/* ---------- 公开 ---------- */
+route('GET', '/api/public/info', 'public', () => ({ siteName: db().settings.siteName, publicProbe: !!db().settings.publicProbe }));
+
+route('POST', '/api/auth/login', 'public', async ctx => {
+  const b = await ctx.body();
+  const ip = ctx.ip;
+  const username = String(b.username || '').trim().slice(0, 64);
+  const uKey = username.toLowerCase();
+  if (sec.loginIpLimiter.blocked(ip) || sec.loginUserLimiter.blocked(uKey)) throw new HttpError(429, '登录失败次数过多，请 15 分钟后再试');
+  const user = Object.values(db().users).find(u => u.username.toLowerCase() === uKey);
+  const ok = await sec.verifyPassword(String(b.password || ''), user?.pwHash);
+  if (!ok || !user || !user.enabled) {
+    sec.loginIpLimiter.hit(ip); sec.loginUserLimiter.hit(uKey);
+    if (user) store.audit(user, '登录失败', '密码错误或账号停用', ip);
+    throw new HttpError(401, '用户名或密码错误');
+  }
+  if (user.totp?.enabled) {
+    if (!b.totp) return { needTotp: true };
+    const step = sec.verifyTotp(user.totp.secret, b.totp, user.totp.lastStep ?? -1);
+    if (step < 0) {
+      sec.loginIpLimiter.hit(ip); sec.loginUserLimiter.hit(uKey);
+      store.audit(user, '登录失败', '两步验证码错误', ip);
+      throw new HttpError(401, '两步验证码错误');
+    }
+    user.totp.lastStep = step;
+  }
+  sec.loginIpLimiter.clear(ip); sec.loginUserLimiter.clear(uKey);
+  sec.createSession(ctx.res, ctx.req, user);
+  store.audit(user, '登录', '', ip);
+  return { ok: true };
+});
+route('POST', '/api/auth/logout', 'public', ctx => { sec.destroySession(ctx.req, ctx.res); return { ok: true }; });
+
+/* ---------- 探针 ---------- */
+const probeViewer = ctx => (isAdmin(ctx.user) ? 'admin' : ctx.user ? 'user' : 'public');
+function probeAllowed(ctx) { if (!ctx.user && !db().settings.publicProbe) throw new HttpError(401, '请先登录'); }
+route('GET', '/api/probe', 'public', ctx => { probeAllowed(ctx); return core.probeSnapshot(probeViewer(ctx), true); });
+route('GET', '/api/probe/stream', 'public', ctx => { probeAllowed(ctx); core.openStream(ctx.req, ctx.res, probeViewer(ctx)); return undefined; });
+route('GET', '/api/probe/node/:id', 'public', ctx => {
+  probeAllowed(ctx);
+  const n = core.probeSnapshot(probeViewer(ctx), true).nodes.find(x => x.id === ctx.params.id);
+  if (!n) throw new HttpError(404, '节点不存在');
+  return { node: n, minutes: core.nodeMinutes(n.id) };
+});
+
+/* ---------- 当前用户 ---------- */
+route('GET', '/api/me', 'user', ctx => ({ user: userView(ctx.user), siteName: db().settings.siteName }));
+route('POST', '/api/me/password', 'user', async ctx => {
+  const b = await ctx.body();
+  if (!(await sec.verifyPassword(String(b.oldPassword || ''), ctx.user.pwHash))) throw new HttpError(400, '原密码不正确');
+  ctx.user.pwHash = await sec.hashPassword(sec.checkPasswordStrength(b.newPassword));
+  sec.destroyUserSessions(ctx.user.id, ctx.session.key);
+  store.audit(ctx.user, '修改密码', '其他设备已下线', ctx.ip);
+  return { ok: true };
+});
+route('POST', '/api/me/totp/setup', 'user', ctx => {
+  if (ctx.user.totp?.enabled) throw new HttpError(400, '已开启两步验证');
+  const secret = sec.newTotpSecret();
+  ctx.user.totp = { secret, enabled: false, lastStep: -1 };
+  store.save();
+  const label = encodeURIComponent(`${db().settings.siteName}:${ctx.user.username}`);
+  return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(db().settings.siteName)}&digits=6&period=30` };
+});
+route('POST', '/api/me/totp/enable', 'user', async ctx => {
+  const b = await ctx.body();
+  const t = ctx.user.totp;
+  if (!t || t.enabled) throw new HttpError(400, '请先生成密钥');
+  const step = sec.verifyTotp(t.secret, b.code, -1);
+  if (step < 0) throw new HttpError(400, '验证码不正确，请检查手机时间');
+  t.enabled = true; t.lastStep = step;
+  store.audit(ctx.user, '开启两步验证', '', ctx.ip);
+  return { ok: true };
+});
+route('POST', '/api/me/totp/disable', 'user', async ctx => {
+  const b = await ctx.body();
+  if (!ctx.user.totp?.enabled) throw new HttpError(400, '未开启两步验证');
+  if (!(await sec.verifyPassword(String(b.password || ''), ctx.user.pwHash))) throw new HttpError(400, '密码不正确');
+  if (sec.verifyTotp(ctx.user.totp.secret, b.code, ctx.user.totp.lastStep ?? -1) < 0) throw new HttpError(400, '验证码不正确');
+  ctx.user.totp = null;
+  store.audit(ctx.user, '关闭两步验证', '', ctx.ip);
+  return { ok: true };
+});
+const redeemLimiter = new sec.Limiter(10, 10 * 60e3, 30 * 60e3);
+route('POST', '/api/me/redeem', 'user', async ctx => {
+  if (redeemLimiter.blocked(ctx.user.id)) throw new HttpError(429, '尝试次数过多，请稍后再试');
+  const b = await ctx.body();
+  const code = String(b.code || '').trim().toUpperCase();
+  const c = db().codes[code];
+  if (!c || c.usedBy) { redeemLimiter.hit(ctx.user.id); throw new HttpError(400, '兑换码无效或已使用'); }
+  const plan = db().plans[c.planId];
+  if (!plan) throw new HttpError(400, '兑换码对应的套餐已删除');
+  applyPlan(ctx.user, plan);
+  c.usedBy = ctx.user.id; c.usedAt = Date.now();
+  store.audit(ctx.user, '兑换套餐', `${plan.name}（${code}）`, ctx.ip);
+  core.bumpRev();
+  return { ok: true, plan: plan.name };
+});
+function applyPlan(u, p) {
+  const base = Math.max(Date.now(), u.expireAt || 0);
+  Object.assign(u, {
+    quotaGB: p.quotaGB, usedBytes: 0, speedMbps: p.speedMbps, maxRules: p.maxRules, maxConn: p.maxConn,
+    resetMonthly: !!p.resetMonthly, expireAt: p.days > 0 ? base + p.days * 86400e3 : 0,
+  });
+  if (p.userGroupId && db().userGroups[p.userGroupId]) u.groupId = p.userGroupId;
+  store.save();
+}
+
+/* ---------- 仪表盘 ---------- */
+route('GET', '/api/dashboard', 'user', ctx => {
+  const d = db();
+  const admin = isAdmin(ctx.user);
+  const today = d.stats.daily[U.dayKey()] || { total: 0, users: {} };
+  const yest = d.stats.daily[U.dayKey(Date.now() - 86400e3)] || { total: 0, users: {} };
+  const out = {
+    me: userView(ctx.user),
+    today: admin ? today.total : today.users[ctx.user.id] || 0,
+    yesterday: admin ? yest.total : yest.users[ctx.user.id] || 0,
+    series: trafficSeries(admin ? null : ctx.user.id),
+  };
+  if (admin) {
+    const nodes = Object.values(d.nodes);
+    out.site = {
+      users: Object.keys(d.users).length, rules: Object.keys(d.rules).length,
+      nodes: nodes.length, online: nodes.filter(n => core.isOnline(n.id)).length,
+      groups: Object.keys(d.deviceGroups).length,
+    };
+    out.topUsers = Object.entries(today.users).sort((a, b) => b[1] - a[1]).slice(0, 6)
+      .map(([id, bytes]) => ({ id, username: d.users[id]?.username || '已删除', bytes }));
+    out.audit = d.audit.slice(0, 8);
+  }
+  return out;
+});
+
+/* ---------- 可用设备组 ---------- */
+route('GET', '/api/groups', 'user', ctx => ({
+  groups: Object.values(db().deviceGroups).filter(g => canUseGroup(ctx.user, g)).map(g => groupView(g, false)),
+}));
+
+/* ---------- 转发规则 ---------- */
+route('GET', '/api/rules', 'user', ctx => {
+  const all = isAdmin(ctx.user) && ctx.query.get('all') === '1';
+  const list = Object.values(db().rules).filter(r => all || r.userId === ctx.user.id).map(ruleView);
+  list.sort((a, b) => Number(b.id) - Number(a.id));
+  return { rules: list, me: userView(ctx.user) };
+});
+route('POST', '/api/rules', 'user', async ctx => {
+  const v = ruleInput(ctx, await ctx.body(), null);
+  const id = store.nextId('rule');
+  db().rules[id] = { id, ...v, trafficBytes: 0, createdAt: Date.now() };
+  store.audit(ctx.user, '新建规则', `#${id} ${v.name} :${v.listenPort}`, ctx.ip);
+  core.bumpRev();
+  return { rule: ruleView(db().rules[id]) };
+});
+route('PUT', '/api/rules/:id', 'user', async ctx => {
+  const r = ownRule(ctx, ctx.params.id);
+  Object.assign(r, ruleInput(ctx, await ctx.body(), r));
+  store.audit(ctx.user, '修改规则', `#${r.id} ${r.name}`, ctx.ip);
+  core.bumpRev(); store.save();
+  return { rule: ruleView(r) };
+});
+route('DELETE', '/api/rules/:id', 'user', ctx => {
+  const r = ownRule(ctx, ctx.params.id);
+  delete db().rules[r.id];
+  store.audit(ctx.user, '删除规则', `#${r.id} ${r.name}`, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+route('GET', '/api/rules/:id/diag', 'user', ctx => ({ rule: ruleView(ownRule(ctx, ctx.params.id)), nodes: core.ruleDiag(ownRule(ctx, ctx.params.id)) }));
+route('POST', '/api/rules/batch', 'user', async ctx => {
+  const b = await ctx.body();
+  const action = U.oneOf(String(b.action), ['enable', 'disable', 'delete', 'reset'], '操作');
+  const ids = U.idList(b.ids);
+  if (action === 'reset') needAdmin(ctx);
+  let n = 0;
+  for (const id of ids) {
+    const r = db().rules[id];
+    if (!r || (!isAdmin(ctx.user) && r.userId !== ctx.user.id)) continue;
+    if (action === 'delete') delete db().rules[id];
+    else if (action === 'reset') r.trafficBytes = 0;
+    else r.enabled = action === 'enable';
+    n++;
+  }
+  store.audit(ctx.user, '批量操作规则', `${action} ${n} 条`, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true, count: n };
+});
+route('POST', '/api/rules/import', 'user', async ctx => {
+  const b = await ctx.body();
+  const lines = String(b.text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 1000);
+  const errors = [];
+  let created = 0;
+  lines.forEach((line, i) => {
+    try {
+      let item;
+      if (line.startsWith('{')) {
+        const j = JSON.parse(line);
+        item = { name: j.name, listenPort: j.listen_port ?? j.listenPort ?? 0, targets: j.dest ?? j.targets, lb: j.lb, protocol: j.protocol };
+      } else {
+        const [name, port, host, tport] = line.split('#');
+        item = { name, listenPort: port || 0, targets: [`${host}:${tport}`] };
+      }
+      const v = ruleInput(ctx, { ...item, entryGroupId: b.entryGroupId, exitGroupId: b.exitGroupId || '' }, null);
+      const id = store.nextId('rule');
+      db().rules[id] = { id, ...v, trafficBytes: 0, createdAt: Date.now() };
+      created++;
+    } catch (e) {
+      errors.push(`第 ${i + 1} 行：${e instanceof HttpError ? e.message : '格式错误'}`);
+    }
+  });
+  if (created) { store.audit(ctx.user, '批量导入规则', `${created} 条`, ctx.ip); core.bumpRev(); store.save(); }
+  return { created, errors: errors.slice(0, 50) };
+});
+route('POST', '/api/rules/export', 'user', async ctx => {
+  const ids = new Set(U.idList((await ctx.body()).ids));
+  const lines = Object.values(db().rules)
+    .filter(r => ids.has(r.id) && (isAdmin(ctx.user) || r.userId === ctx.user.id))
+    .map(r => JSON.stringify({ name: r.name, listen_port: r.listenPort, dest: r.targets, lb: r.lb, protocol: r.protocol }));
+  return { text: lines.join('\n') };
+});
+route('GET', '/api/rules/stats', 'user', ctx => {
+  const d = db();
+  const pick = k => { const day = d.stats.daily[k]; return day ? (isAdmin(ctx.user) && ctx.query.get('all') === '1' ? day.total : day.users[ctx.user.id] || 0) : 0; };
+  return { today: pick(U.dayKey()), yesterday: pick(U.dayKey(Date.now() - 86400e3)) };
+});
+
+/* ---------- 管理：用户 ---------- */
+route('GET', '/api/admin/users', 'admin', () => ({ users: Object.values(db().users).map(userView).sort((a, b) => Number(a.id) - Number(b.id)) }));
+route('POST', '/api/admin/users', 'admin', async ctx => {
+  const b = await ctx.body();
+  const v = userInput(b, null);
+  const pw = sec.checkPasswordStrength(b.password);
+  const id = store.nextId('user');
+  db().users[id] = { id, ...v, pwHash: await sec.hashPassword(pw), usedBytes: 0, createdAt: Date.now(), totp: null };
+  store.audit(ctx.user, '新建用户', v.username, ctx.ip);
+  core.bumpRev();
+  return { user: userView(db().users[id]) };
+});
+route('PUT', '/api/admin/users/:id', 'admin', async ctx => {
+  const u = db().users[ctx.params.id];
+  if (!u) throw new HttpError(404, '用户不存在');
+  const b = await ctx.body();
+  const v = userInput(b, u);
+  if (u.id === ctx.user.id && (v.role !== 'admin' || !v.enabled)) throw new HttpError(400, '不能取消自己的管理员权限或停用自己');
+  Object.assign(u, v);
+  if (b.password) {
+    u.pwHash = await sec.hashPassword(sec.checkPasswordStrength(b.password));
+    sec.destroyUserSessions(u.id);
+  }
+  if (!u.enabled) sec.destroyUserSessions(u.id);
+  store.audit(ctx.user, '修改用户', u.username + (b.password ? '（重置密码）' : ''), ctx.ip);
+  core.bumpRev(); store.save();
+  return { user: userView(u) };
+});
+route('DELETE', '/api/admin/users/:id', 'admin', ctx => {
+  const u = db().users[ctx.params.id];
+  if (!u) throw new HttpError(404, '用户不存在');
+  if (u.id === ctx.user.id) throw new HttpError(400, '不能删除自己');
+  for (const r of Object.values(db().rules)) if (r.userId === u.id) delete db().rules[r.id];
+  delete db().users[u.id];
+  sec.destroyUserSessions(u.id);
+  store.audit(ctx.user, '删除用户', `${u.username}（含其全部规则）`, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+route('POST', '/api/admin/users/:id/reset-traffic', 'admin', ctx => {
+  const u = db().users[ctx.params.id];
+  if (!u) throw new HttpError(404, '用户不存在');
+  u.usedBytes = 0;
+  store.audit(ctx.user, '重置用户流量', u.username, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+route('POST', '/api/admin/users/:id/reset-totp', 'admin', ctx => {
+  const u = db().users[ctx.params.id];
+  if (!u) throw new HttpError(404, '用户不存在');
+  u.totp = null;
+  store.audit(ctx.user, '关闭用户两步验证', u.username, ctx.ip); store.save();
+  return { ok: true };
+});
+
+/* ---------- 管理：用户组 ---------- */
+route('GET', '/api/admin/user-groups', 'admin', () => ({
+  groups: Object.values(db().userGroups).map(g => ({ ...g, userCount: Object.values(db().users).filter(u => u.groupId === g.id).length })),
+}));
+route('POST', '/api/admin/user-groups', 'admin', async ctx => {
+  const b = await ctx.body();
+  const id = store.nextId('userGroup');
+  db().userGroups[id] = { id, name: U.str(b.name, { name: '名称', min: 1, max: 30 }), note: U.str(b.note, { max: 200 }) };
+  store.audit(ctx.user, '新建用户组', db().userGroups[id].name, ctx.ip);
+  return { ok: true };
+});
+route('PUT', '/api/admin/user-groups/:id', 'admin', async ctx => {
+  const g = db().userGroups[ctx.params.id];
+  if (!g) throw new HttpError(404, '用户组不存在');
+  const b = await ctx.body();
+  Object.assign(g, { name: U.str(b.name, { name: '名称', min: 1, max: 30 }), note: U.str(b.note, { max: 200 }) });
+  store.save();
+  return { ok: true };
+});
+route('DELETE', '/api/admin/user-groups/:id', 'admin', ctx => {
+  const id = ctx.params.id;
+  if (!db().userGroups[id]) throw new HttpError(404, '用户组不存在');
+  delete db().userGroups[id];
+  for (const u of Object.values(db().users)) if (u.groupId === id) u.groupId = '';
+  for (const g of Object.values(db().deviceGroups)) g.userGroupIds = (g.userGroupIds || []).filter(x => x !== id);
+  store.audit(ctx.user, '删除用户组', id, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+
+/* ---------- 管理：设备组 ---------- */
+route('GET', '/api/admin/device-groups', 'admin', () => ({
+  groups: Object.values(db().deviceGroups).map(g => groupView(g, true)).sort((a, b) => Number(a.id) - Number(b.id)),
+}));
+route('POST', '/api/admin/device-groups', 'admin', async ctx => {
+  const v = groupInput(await ctx.body(), null);
+  const id = store.nextId('deviceGroup');
+  db().deviceGroups[id] = { id, ...v, token: sec.randomHex(24), tunnelKey: crypto.randomBytes(32).toString('base64'), trafficBytes: 0, createdAt: Date.now() };
+  store.audit(ctx.user, '新建设备组', `${v.name}（${v.type === 'entry' ? '入口' : '出口'}）`, ctx.ip);
+  core.bumpRev();
+  return { group: groupView(db().deviceGroups[id], true) };
+});
+route('PUT', '/api/admin/device-groups/:id', 'admin', async ctx => {
+  const g = db().deviceGroups[ctx.params.id];
+  if (!g) throw new HttpError(404, '设备组不存在');
+  Object.assign(g, groupInput(await ctx.body(), g));
+  store.audit(ctx.user, '修改设备组', g.name, ctx.ip);
+  core.bumpRev(); store.save();
+  return { group: groupView(g, true) };
+});
+route('DELETE', '/api/admin/device-groups/:id', 'admin', ctx => {
+  const g = db().deviceGroups[ctx.params.id];
+  if (!g) throw new HttpError(404, '设备组不存在');
+  const used = Object.values(db().rules).filter(r => r.entryGroupId === g.id || r.exitGroupId === g.id).length;
+  if (used) throw new HttpError(400, `还有 ${used} 条规则在使用该设备组，请先删除或修改这些规则`);
+  for (const n of Object.values(db().nodes)) if (n.groupId === g.id) delete db().nodes[n.id];
+  for (const x of Object.values(db().deviceGroups)) if (x.failoverGroupId === g.id) x.failoverGroupId = '';
+  delete db().deviceGroups[g.id];
+  store.audit(ctx.user, '删除设备组', g.name, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+route('POST', '/api/admin/device-groups/:id/rotate', 'admin', ctx => {
+  const g = db().deviceGroups[ctx.params.id];
+  if (!g) throw new HttpError(404, '设备组不存在');
+  g.token = sec.randomHex(24);
+  g.tunnelKey = crypto.randomBytes(32).toString('base64');
+  store.audit(ctx.user, '重置设备组令牌', g.name, ctx.ip);
+  core.bumpRev(); store.save();
+  return { group: groupView(g, true) };
+});
+route('POST', '/api/admin/device-groups/:id/reset-traffic', 'admin', ctx => {
+  const g = db().deviceGroups[ctx.params.id];
+  if (!g) throw new HttpError(404, '设备组不存在');
+  g.trafficBytes = 0; store.save();
+  return { ok: true };
+});
+
+/* ---------- 管理：节点 ---------- */
+route('GET', '/api/admin/nodes', 'admin', () => ({
+  nodes: Object.values(db().nodes).map(n => ({
+    id: n.id, name: n.name, groupId: n.groupId, group: db().deviceGroups[n.groupId]?.name || '', region: n.region, regionCode: n.regionCode,
+    connectHost: n.connectHost || '', publicIp: n.publicIp || '', version: n.version || '', online: core.isOnline(n.id), createdAt: n.createdAt,
+  })),
+}));
+route('PUT', '/api/admin/nodes/:id', 'admin', async ctx => {
+  const n = db().nodes[ctx.params.id];
+  if (!n) throw new HttpError(404, '节点不存在');
+  const b = await ctx.body();
+  n.name = U.str(b.name, { name: '名称', min: 1, max: 40 });
+  n.region = U.str(b.region, { name: '地区', max: 30 });
+  n.regionCode = U.str(b.regionCode, { name: '地区代码', max: 3 }).toUpperCase();
+  n.connectHost = U.str(b.connectHost, { name: '连接地址', max: 253 });
+  if (n.connectHost && !U.validHost(n.connectHost)) throw new HttpError(400, '连接地址应为域名或 IP');
+  store.audit(ctx.user, '修改节点', n.name, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+route('DELETE', '/api/admin/nodes/:id', 'admin', ctx => {
+  const n = db().nodes[ctx.params.id];
+  if (!n) throw new HttpError(404, '节点不存在');
+  delete db().nodes[n.id];
+  core.live.delete(n.id);
+  store.audit(ctx.user, '删除节点', `${n.name}（节点仍在运行时会重新接入，请先卸载节点端或重置设备组令牌）`, ctx.ip);
+  core.bumpRev(); store.save();
+  return { ok: true };
+});
+
+/* ---------- 管理：套餐与兑换码 ---------- */
+function planInput(b) {
+  const d = db();
+  return {
+    name: U.str(b.name, { name: '套餐名称', min: 1, max: 40 }),
+    quotaGB: U.num(b.quotaGB, { name: '流量', min: 0, max: 1e9, def: 0 }),
+    days: U.int(b.days, { name: '天数', min: 0, max: 36500, def: 30 }),
+    speedMbps: U.num(b.speedMbps, { name: '限速', min: 0, max: 1e6, def: 0 }),
+    maxRules: U.int(b.maxRules, { name: '规则上限', min: 0, max: 100000, def: 0 }),
+    maxConn: U.int(b.maxConn, { name: '连接数上限', min: 0, max: 1e7, def: 0 }),
+    userGroupId: d.userGroups[String(b.userGroupId || '')] ? String(b.userGroupId) : '',
+    resetMonthly: U.bool(b.resetMonthly),
+    note: U.str(b.note, { max: 200 }),
+  };
+}
+route('GET', '/api/admin/plans', 'admin', () => ({ plans: Object.values(db().plans) }));
+route('POST', '/api/admin/plans', 'admin', async ctx => {
+  const id = store.nextId('plan');
+  db().plans[id] = { id, ...planInput(await ctx.body()) };
+  store.audit(ctx.user, '新建套餐', db().plans[id].name, ctx.ip);
+  return { ok: true };
+});
+route('PUT', '/api/admin/plans/:id', 'admin', async ctx => {
+  const p = db().plans[ctx.params.id];
+  if (!p) throw new HttpError(404, '套餐不存在');
+  Object.assign(p, planInput(await ctx.body()));
+  store.save();
+  return { ok: true };
+});
+route('DELETE', '/api/admin/plans/:id', 'admin', ctx => {
+  if (!db().plans[ctx.params.id]) throw new HttpError(404, '套餐不存在');
+  delete db().plans[ctx.params.id];
+  store.save();
+  return { ok: true };
+});
+route('POST', '/api/admin/plans/:id/apply', 'admin', async ctx => {
+  const p = db().plans[ctx.params.id];
+  const u = db().users[String((await ctx.body()).userId || '')];
+  if (!p || !u) throw new HttpError(404, '套餐或用户不存在');
+  applyPlan(u, p);
+  store.audit(ctx.user, '为用户开通套餐', `${u.username} ← ${p.name}`, ctx.ip);
+  core.bumpRev();
+  return { ok: true };
+});
+route('GET', '/api/admin/codes', 'admin', () => ({
+  codes: Object.values(db().codes).sort((a, b) => b.createdAt - a.createdAt).slice(0, 2000).map(c => ({
+    ...c, planName: db().plans[c.planId]?.name || '已删除', usedName: c.usedBy ? db().users[c.usedBy]?.username || '已删除' : '',
+  })),
+}));
+route('POST', '/api/admin/codes', 'admin', async ctx => {
+  const b = await ctx.body();
+  const p = db().plans[String(b.planId || '')];
+  if (!p) throw new HttpError(400, '请选择套餐');
+  const count = U.int(b.count, { name: '数量', min: 1, max: 500, def: 1 });
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const made = [];
+  for (let i = 0; i < count; i++) {
+    let code;
+    do {
+      code = 'DK-' + Array.from({ length: 3 }, () => Array.from({ length: 4 }, () => alphabet[crypto.randomInt(alphabet.length)]).join('')).join('-');
+    } while (db().codes[code]);
+    db().codes[code] = { code, planId: p.id, usedBy: '', usedAt: 0, createdAt: Date.now() };
+    made.push(code);
+  }
+  store.audit(ctx.user, '生成兑换码', `${p.name} × ${count}`, ctx.ip);
+  return { codes: made };
+});
+route('DELETE', '/api/admin/codes/:code', 'admin', ctx => {
+  const c = decodeURIComponent(ctx.params.code);
+  if (!db().codes[c]) throw new HttpError(404, '兑换码不存在');
+  delete db().codes[c]; store.save();
+  return { ok: true };
+});
+
+/* ---------- 管理：设置与审计 ---------- */
+route('GET', '/api/admin/settings', 'admin', () => ({ settings: db().settings, agentSha256: core.agentSha() }));
+route('PUT', '/api/admin/settings', 'admin', async ctx => {
+  const b = await ctx.body();
+  const s = db().settings;
+  s.siteName = U.str(b.siteName, { name: '站点名称', min: 1, max: 40 });
+  s.publicProbe = U.bool(b.publicProbe);
+  s.autoUpdateAgents = U.bool(b.autoUpdateAgents);
+  s.defaultPortMin = U.int(b.defaultPortMin, { name: '默认端口下限', min: 1, max: 65535, def: 10000 });
+  s.defaultPortMax = U.int(b.defaultPortMax, { name: '默认端口上限', min: 1, max: 65535, def: 60000 });
+  if (s.defaultPortMin > s.defaultPortMax) throw new HttpError(400, '端口下限不能大于上限');
+  store.audit(ctx.user, '修改站点设置', '', ctx.ip);
+  return { settings: s };
+});
+route('GET', '/api/admin/audit', 'admin', () => ({ audit: db().audit.slice(0, 500) }));
+route('GET', '/api/admin/sessions', 'admin', () => ({
+  sessions: Object.values(db().sessions).map(s => ({ username: db().users[s.uid]?.username || '', ip: s.ip, ua: s.ua, created: s.created, seen: s.seen })).sort((a, b) => b.seen - a.seen),
+}));
+
+/* ---------- 节点同步 ---------- */
+route('POST', '/api/agent/sync', 'agent', ctx => core.agentSync(ctx.req, ctx.res));
+
+/* =================================================================== */
+async function handle(req, res, url) {
+  const ip = sec.clientIp(req);
+  for (const r of routes) {
+    if (r.method !== req.method) continue;
+    const m = url.pathname.match(r.re);
+    if (!m) continue;
+    const ctx = { req, res, ip, query: url.searchParams, params: m.groups || {}, user: null, session: null };
+    let bodyP = null;
+    ctx.body = () => (bodyP ||= U.readJson(req));
+    if (r.auth !== 'agent') {
+      sec.checkCsrf(req);
+      const s = sec.getSession(req);
+      if (s) { ctx.session = s; ctx.user = s.user; }
+      if (r.auth !== 'public' && !ctx.user) throw new HttpError(401, '请先登录');
+      if (r.auth === 'admin') needAdmin(ctx);
+      if (sec.apiLimiter.hit(ctx.user ? 'u' + ctx.user.id : 'ip' + ip)) throw new HttpError(429, '请求过于频繁');
+      if (ctx.user && req.method !== 'GET') store.save();
+    }
+    return r.fn(ctx);
+  }
+  throw new HttpError(404, '接口不存在');
+}
+
+module.exports = { handle, applyPlan };

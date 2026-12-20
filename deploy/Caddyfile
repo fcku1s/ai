@@ -1,0 +1,21 @@
+# Caddy 会自动申请并续期 HTTPS 证书
+panel.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		# 必须覆盖：面板按此头识别真实 IP（登录限流、审计）。不覆盖的话客户端可以伪造
+		header_up X-Real-IP {remote_host}
+		# 探针实时推送（SSE）不缓冲
+		flush_interval -1
+	}
+}
+
+# Nginx 等价配置（如不用 Caddy）：
+#   location / {
+#     proxy_pass http://127.0.0.1:8080;
+#     proxy_set_header Host $host;
+#     proxy_set_header X-Real-IP $remote_addr;
+#     proxy_set_header X-Forwarded-For $remote_addr;
+#     proxy_set_header X-Forwarded-Proto $scheme;
+#     proxy_buffering off;          # SSE
+#     proxy_read_timeout 1h;
+#   }

@@ -1,0 +1,7 @@
+panel/data/
+node_modules/
+*.log
+node-id
+cfg-cache.json
+initial-admin.txt
+.DS_Store
