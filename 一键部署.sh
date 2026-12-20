@@ -6,7 +6,8 @@
 set -euo pipefail
 
 DOMAIN="zf.iyifan.cc.cd"
-SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_URL="https://github.com/fcku1s/ai.git"
+SRC_DIR="/root/DanKe-panel-src"
 
 red()   { printf '\033[31m%s\033[0m\n' "$*"; }
 green() { printf '\033[32m%s\033[0m\n' "$*"; }
@@ -14,7 +15,32 @@ step()  { printf '\n\033[36m==> %s\033[0m\n' "$*"; }
 die()   { red "错误：$*"; exit 1; }
 
 [ "$(id -u)" = "0" ] || die "请使用 root 运行"
-[ -f "$SRC/deploy/install-panel.sh" ] || die "未找到 deploy/install-panel.sh，请确认上传的是完整的 DanKe中转面板 文件夹"
+
+# 两种运行方式：
+#   1) 本地已有项目文件夹：脚本放在项目目录里直接运行
+#   2) 网络安装：bash <(curl -fsSL https://raw.githubusercontent.com/fcku1s/ai/main/一键部署.sh)
+#      此时没有项目文件，自动从 GitHub 拉取到 $SRC_DIR
+SCRIPT_PATH="${BASH_SOURCE[0]:-}"
+SRC=""
+if [ -n "$SCRIPT_PATH" ] && [ -f "$SCRIPT_PATH" ]; then
+  LOCAL="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+  [ -f "$LOCAL/deploy/install-panel.sh" ] && SRC="$LOCAL"
+fi
+if [ -z "$SRC" ]; then
+  step "未找到本地项目文件，从 GitHub 获取：$REPO_URL"
+  if ! command -v git >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null; then apt-get update -y && apt-get install -y git
+    else (dnf install -y git || yum install -y git); fi
+  fi
+  if [ -d "$SRC_DIR/.git" ]; then
+    git -C "$SRC_DIR" pull --ff-only
+  else
+    git clone --depth 1 "$REPO_URL" "$SRC_DIR"
+  fi
+  SRC="$SRC_DIR"
+fi
+[ -f "$SRC/deploy/install-panel.sh" ] || die "项目文件不完整：$SRC/deploy/install-panel.sh 不存在"
+green "项目目录：$SRC"
 
 step "检查域名解析：$DOMAIN"
 SERVER_IP="$(curl -4 -fsS --max-time 8 https://api.ipify.org 2>/dev/null || true)"
