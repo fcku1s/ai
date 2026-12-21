@@ -913,7 +913,7 @@ PAGES.nodes = async view => {
     if (!b) return;
     const n = nodes.find(x => x.id === b.closest('tr').dataset.id);
     if (b.dataset.a === 'edit') modal({
-      title: '编辑节点', body: `<div class="form">${field('名称', inp('name', n.name, 'maxlength="40"'))}<div class="row">${field('地区', inp('region', n.region, 'placeholder="例如：香港"'))}${field('地区代码', inp('regionCode', n.regionCode, 'maxlength="3" placeholder="HK"'), '显示在探针的地区标签上')}</div>
+      title: '编辑节点', body: `<div class="form">${field('名称', inp('name', n.name, 'maxlength="40"'))}<div class="row">${field('地区', inp('region', n.region, 'placeholder="例如：香港"'))}${field('地区代码', inp('regionCode', n.regionCode, 'maxlength="3" placeholder="HK"'), '显示在探针的地区标签上；留空则按出口 IP 自动识别')}</div>
         ${field('连接地址', inp('connectHost', n.connectHost, 'placeholder="留空使用公网 IP"'), '出口节点：入口通过此地址连接隧道（例如内网 / 专线 IP）')}</div>`,
       onOk: async m => { await api('/api/admin/nodes/' + n.id, 'PUT', formData(m.body)); toast('已保存'); route(); },
     });

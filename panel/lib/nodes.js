@@ -6,6 +6,7 @@ const crypto = require('node:crypto');
 const net = require('node:net');
 const store = require('./store');
 const sec = require('./security');
+const geo = require('./geo');
 const { HttpError, readJson, dayKey, monthKey, isPrivateIp } = require('./util');
 
 const AGENT_FILE = path.join(__dirname, '..', '..', 'agent', 'agent.js');
@@ -191,6 +192,8 @@ async function agentSync(req, res) {
   const pick = (list, fam) => (Array.isArray(list) ? list : []).map(String).find(x => net.isIP(x) === fam && !isPrivateIp(x)) || '';
   L.ip4 = net.isIPv4(reqIp) ? reqIp : pick(b.ips?.v4, 4);
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
+  // 地区自动识别：管理员手动设置过的地区不覆盖
+  if (!node.regionLock) geo.refreshRegion(node, L.ip4 || L.ip6, () => store.save());
   if (b.ruleStatus && typeof b.ruleStatus === 'object') L.ruleStatus = sanitizeMap(b.ruleStatus, 120);
   if (b.diag && typeof b.diag === 'object') {
     const d = {};

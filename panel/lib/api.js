@@ -549,8 +549,11 @@ route('PUT', '/api/admin/nodes/:id', 'admin', async ctx => {
   if (!n) throw new HttpError(404, '节点不存在');
   const b = await ctx.body();
   n.name = U.str(b.name, { name: '名称', min: 1, max: 40 });
+  const oldCode = n.regionCode;
   n.region = U.str(b.region, { name: '地区', max: 30 });
   n.regionCode = U.str(b.regionCode, { name: '地区代码', max: 3 }).toUpperCase();
+  // 管理员改了地区代码 → 锁定为手动；清空 → 恢复自动识别
+  if (n.regionCode !== oldCode) n.regionLock = n.regionCode !== '';
   n.connectHost = U.str(b.connectHost, { name: '连接地址', max: 253 });
   if (n.connectHost && !U.validHost(n.connectHost)) throw new HttpError(400, '连接地址应为域名或 IP');
   store.audit(ctx.user, '修改节点', n.name, ctx.ip);
