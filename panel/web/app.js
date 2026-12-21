@@ -531,48 +531,24 @@ PAGES.probe = async view => {
   // 只在内容真正变化时才写 DOM（缓存在元素上比较）
   const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
 
-  // 数字平滑：SSE 约每 3 秒给一次数据，这里每帧向目标值缓慢靠拢，速率和 CPU/RAM/存储不再跳变
-  const target = new Map(), disp = new Map();
-  const EASE = 0.15;
-  let raf = 0;
-  const near = (a, b) => Math.abs(a - b) < Math.max(0.01, Math.abs(b) * 0.001);
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  function frame() {
-    raf = 0;
-    if (!$('#tb')) { target.clear(); disp.clear(); return; } // 页面已切换，停止动画
-    let busy = false;
-    for (const [id, t] of target) {
-      const el = $(`#tb tr[data-id="${CSS.escape(id)}"]`);
-      if (!el) continue;
-      let d = disp.get(id);
-      if (!d) { d = { up: t.up, down: t.down, cpu: t.cpu, mem: t.mem, disk: t.disk }; disp.set(id, d); }
-      for (const k of ['up', 'down', 'cpu', 'mem', 'disk']) {
-        if (near(d[k], t[k])) d[k] = t[k];
-        else { d[k] += (t[k] - d[k]) * EASE; busy = true; }
-      }
-      if (t.online) setH(el, 'rate', `${nyRate(d.up)}<i class="u">↑</i><br>${nyRate(d.down)}<i class="d">↓</i>`);
-      for (const k of ['cpu', 'mem', 'disk']) {
-        const b = $(`[data-f="${k}"] .ny-bar`, el);
-        if (!b) continue;
-        b.firstElementChild.style.width = `${Math.min(100, Math.max(0, d[k])).toFixed(1)}%`;
-        b.lastElementChild.textContent = `${d[k].toFixed(1)}%`;
-      }
-    }
-    if (busy) raf = requestAnimationFrame(frame);
-  }
-
+  // 每次收到新数据直接显示（不做插值动画），与之前的探针显示方式一致
   const update = n => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
-    target.set(n.id, { online: !!n.online, up: n.up || 0, down: n.down || 0, cpu: n.cpu || 0, mem: n.mem || 0, disk: n.disk || 0 });
-    if (!n.online) setH(el, 'rate', '-');
+    setH(el, 'rate', n.online ? `${nyRate(n.up)}<i class="u">↑</i><br>${nyRate(n.down)}<i class="d">↓</i>` : '-');
     setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.replacedBy ? `<span class="ny-off">已由「${esc(n.replacedBy)}」替代</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
+    for (const k of ['cpu', 'mem', 'disk']) {
+      const v = n[k] || 0;
+      const b = $(`[data-f="${k}"] .ny-bar`, el);
+      if (!b) continue;
+      b.firstElementChild.style.width = `${Math.min(100, v).toFixed(1)}%`;
+      b.lastElementChild.textContent = `${v.toFixed(1)}%`;
+    }
     const st = nodeState(n), s = $('.ny-st', el);
     if (!s.classList.contains(st)) { s.className = 'ny-st ' + st; s.innerHTML = ST_ICON[st]; }
     s.title = n.name + ' · ' + stateText(n);
     el.classList.toggle('off', !n.online);
-    kick();
   };
   let sig = '';
   function render(force) {
