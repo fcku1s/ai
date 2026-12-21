@@ -61,9 +61,10 @@ NODE_BIN=$(command -v node)
 
 id danke >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin danke 2>/dev/null || useradd -r -s /sbin/nologin danke
 mkdir -p "$DIR"
-curl -fsSL "$PANEL/agent/agent.js" -o "$DIR/agent.js.tmp"
-node --check "$DIR/agent.js.tmp"
-mv -f "$DIR/agent.js.tmp" "$DIR/agent.js"
+curl -fsSL "$PANEL/agent/agent.js" -o "$DIR/agent.new.js" || { echo "下载节点程序失败：$PANEL/agent/agent.js"; exit 1; }
+# 注意：临时文件必须是 .js 结尾，否则 node --check 会把它当未知类型报错
+node --check "$DIR/agent.new.js" || { echo "节点程序语法检查失败"; rm -f "$DIR/agent.new.js"; exit 1; }
+mv -f "$DIR/agent.new.js" "$DIR/agent.js"
 chown -R danke:danke "$DIR"
 chmod 750 "$DIR"
 
