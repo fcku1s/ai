@@ -497,10 +497,10 @@ function nyRate(Bps) {
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
   return v.toFixed(2) + u[i];
 }
-// 速率颜色：按三段固定颜色显示。100Mbps 以下白色，100~400Mbps 橙色，400Mbps 及以上（到 1Gbps 以上）红色
+// 速率颜色：按三段固定颜色显示。100Mbps 以下用正文颜色（深色主题为白色，浅色主题为深色），100~400Mbps 橙色，400Mbps 及以上红色
 function speedColor(Bps) {
   const mbps = (Bps || 0) * 8 / 1e6;
-  if (mbps < 100) return '#ffffff';
+  if (mbps < 100) return 'var(--ny-text)';
   if (mbps < 400) return '#ff8c00';
   return '#ff2828';
 }
@@ -682,8 +682,8 @@ async function nodeDetail(id, initRange = 'live') {
       <div class="ns"><span>累计上传</span><b class="num" id="d-tx" style="font-size:21px">${fmtBytes(n.txTotal)}</b></div>
       <div class="ns"><span>累计下载</span><b class="num" id="d-rx" style="font-size:21px">${fmtBytes(n.rxTotal)}</b></div></div>
     <div class="big-chart" id="dc"><canvas></canvas></div>
-    <div class="avail"><div class="avail-h"><span>近 1 小时在线情况</span><span class="muted">每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}</span></div>
-      <div class="avail-bar">${(n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
+    <div class="avail"><div class="avail-h"><span>近 1 小时在线情况</span><span class="muted" id="d-drops">每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}</span></div>
+      <div class="avail-bar" id="d-avail">${(n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
       <div class="avail-h muted" style="font-size:11.5px"><span>60 分钟前</span><span>现在</span></div></div>
     <div class="kv" id="d-kv">${kvHtml(n)}</div>`,
   });
@@ -715,6 +715,9 @@ async function nodeDetail(id, initRange = 'live') {
     put('d-tx', fmtBytes(n.txTotal));
     put('d-rx', fmtBytes(n.rxTotal));
     put('d-kv', kvHtml(n));
+    // 近 1 小时在线情况也要每次刷新，否则掉线次数和色块不会随时间变化
+    put('d-drops', `每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}`);
+    put('d-avail', (n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join(''));
     draw();
   };
   const timer = setInterval(refresh, 1500);
