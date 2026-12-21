@@ -510,7 +510,8 @@ PAGES.probe = async view => {
   const tabs = () => { $('#gtabs').innerHTML = [['all', '所有'], ...groups].map(([id, name]) => `<button class="${S.probeGroup === id ? 'on' : ''}" data-g="${esc(id)}">${esc(name)}</button>`).join(''); };
   $('#gtabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.probeGroup = b.dataset.g; tabs(); render(true); };
 
-  const bar = (v, cls) => `<div class="ny-bar ${cls}"><i style="width:${Math.min(100, v || 0).toFixed(1)}%"></i><b>${(v || 0).toFixed(1)}%</b></div>`;
+  // 进度条只建一次，之后每帧只改宽度和数字，不重建 DOM，避免卡顿
+  const barHtml = cls => `<div class="ny-bar ${cls}"><i style="width:0%"></i><b>0.0%</b></div>`;
   const rowHtml = n => {
     const st = nodeState(n);
     // 出口 IP 列：管理员看 IPv4 / IPv6 两行；其他人看节点名称。鼠标悬停显示名称
@@ -521,21 +522,54 @@ PAGES.probe = async view => {
       <td>${n.has6 ? flagHtml(n.regionCode) : '未知'}</td>
       <td class="ny-ip">${ipCell}</td>
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
-      <td data-f="cpu"></td><td data-f="mem"></td><td data-f="disk"></td>
+      <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>
       <td><div class="ny-ops"><button data-a="chart" title="24 小时曲线">${ICON_TERM}</button><button data-a="info" title="详情">${ICON_INFO}</button></div></td></tr>`;
   };
+  // 只在内容真正变化时才写 DOM（缓存在元素上比较）
+  const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
+
+  // 数字平滑：SSE 约每 3 秒给一次数据，这里每帧向目标值缓慢靠拢，速率和 CPU/RAM/存储不再跳变
+  const target = new Map(), disp = new Map();
+  const EASE = 0.15;
+  let raf = 0;
+  const near = (a, b) => Math.abs(a - b) < Math.max(0.01, Math.abs(b) * 0.001);
+  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  function frame() {
+    raf = 0;
+    if (!$('#tb')) { target.clear(); disp.clear(); return; } // 页面已切换，停止动画
+    let busy = false;
+    for (const [id, t] of target) {
+      const el = $(`#tb tr[data-id="${CSS.escape(id)}"]`);
+      if (!el) continue;
+      let d = disp.get(id);
+      if (!d) { d = { up: t.up, down: t.down, cpu: t.cpu, mem: t.mem, disk: t.disk }; disp.set(id, d); }
+      for (const k of ['up', 'down', 'cpu', 'mem', 'disk']) {
+        if (near(d[k], t[k])) d[k] = t[k];
+        else { d[k] += (t[k] - d[k]) * EASE; busy = true; }
+      }
+      if (t.online) setH(el, 'rate', `${nyRate(d.up)}<i class="u">↑</i><br>${nyRate(d.down)}<i class="d">↓</i>`);
+      for (const k of ['cpu', 'mem', 'disk']) {
+        const b = $(`[data-f="${k}"] .ny-bar`, el);
+        if (!b) continue;
+        b.firstElementChild.style.width = `${Math.min(100, Math.max(0, d[k])).toFixed(1)}%`;
+        b.lastElementChild.textContent = `${d[k].toFixed(1)}%`;
+      }
+    }
+    if (busy) raf = requestAnimationFrame(frame);
+  }
+
   const update = n => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
-    const set = (k, v) => { const x = $(`[data-f="${k}"]`, el); if (x) x.innerHTML = v; };
-    set('rate', n.online ? `${nyRate(n.up)}<i class="u">↑</i><br>${nyRate(n.down)}<i class="d">↓</i>` : '-');
-    set('uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
-    set('traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
-    set('cpu', bar(n.cpu, 'cpu')); set('mem', bar(n.mem, 'mem')); set('disk', bar(n.disk, 'disk'));
+    target.set(n.id, { online: !!n.online, up: n.up || 0, down: n.down || 0, cpu: n.cpu || 0, mem: n.mem || 0, disk: n.disk || 0 });
+    if (!n.online) setH(el, 'rate', '-');
+    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
+    setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const st = nodeState(n), s = $('.ny-st', el);
     if (!s.classList.contains(st)) { s.className = 'ny-st ' + st; s.innerHTML = ST_ICON[st]; }
     s.title = n.name + ' · ' + stateText(n);
     el.classList.toggle('off', !n.online);
+    kick();
   };
   let sig = '';
   function render(force) {
