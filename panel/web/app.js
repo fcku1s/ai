@@ -490,6 +490,9 @@ function nyUptime(s) {
 const ICON_TERM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="m7 10 3 2.5L7 15M12.5 15H17"/></svg>';
 const ICON_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg>';
 
+const ICON_UNINST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+
 PAGES.probe = async view => {
   const admin = S.me?.role === 'admin';
   let snap = await api('/api/probe');
@@ -523,7 +526,7 @@ PAGES.probe = async view => {
       <td class="ny-ip">${ipCell}</td>
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
       <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>
-      <td><div class="ny-ops"><button data-a="chart" title="24 小时曲线">${ICON_TERM}</button><button data-a="info" title="详情">${ICON_INFO}</button></div></td></tr>`;
+      <td><div class="ny-ops"><button data-a="chart" title="24 小时曲线">${ICON_TERM}</button><button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin && !n.online ? `<button data-a="del" title="删除离线节点" class="danger">${ICON_DEL}</button>` : ''}</div></td></tr>`;
   };
   // 只在内容真正变化时才写 DOM（缓存在元素上比较）
   const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
@@ -589,10 +592,29 @@ PAGES.probe = async view => {
     }
     for (const n of list) update(n);
   }
-  $('#tb').onclick = e => {
+  $('#tb').onclick = async e => {
     const tr = e.target.closest('tr[data-id]');
     if (!tr) return;
-    nodeDetail(tr.dataset.id, e.target.closest('[data-a=chart]') ? '24h' : 'live');
+    const id = tr.dataset.id, b = e.target.closest('[data-a]');
+    const act = b?.dataset.a;
+    if (act === 'chart') return nodeDetail(id, '24h');
+    if (act === 'uninst' || act === 'del') {
+      const n = snap.nodes.find(x => x.id === id);
+      const name = esc(n?.name || '');
+      if (act === 'uninst') {
+        if (!await confirmBox('卸载探针', `确定让「${name}」卸载探针吗？在线节点几秒内执行；离线节点要等它上线后才执行。`, '卸载')) return;
+        try { await api(`/api/admin/nodes/${encodeURIComponent(id)}/uninstall`, 'POST'); toast('已下发卸载指令'); }
+        catch (err) { toast(err.message, 'err'); }
+      } else {
+        if (!await confirmBox('删除节点', `确定删除「${name}」的记录吗？如果它的探针还在运行，会自动重新接入，建议先卸载探针。`, '删除')) return;
+        try {
+          await api(`/api/admin/nodes/${encodeURIComponent(id)}`, 'DELETE');
+          toast('已删除'); snap.nodes = snap.nodes.filter(x => x.id !== id); render(true);
+        } catch (err) { toast(err.message, 'err'); }
+      }
+      return;
+    }
+    nodeDetail(id, 'live');
   };
   tabs(); render(true);
 
@@ -640,25 +662,9 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
       <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>
-    </div>${S.me?.role === 'admin' ? `<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center">
-      ${n.uninstall ? '<span class="muted" style="margin-right:auto">已下发卸载指令，等待节点执行</span>' : ''}
-      <button class="btn" id="btn-uninst">卸载探针</button>${n.online ? '' : '<button class="btn" id="btn-del" style="color:var(--bad)">删除节点</button>'}</div>` : ''}`,
+    </div>`,
   });
   const wrap = $('#dc', m.el);
-  if (S.me?.role === 'admin') {
-    const bu = $('#btn-uninst', m.el);
-    if (bu) bu.onclick = async () => {
-      if (!await confirmBox('卸载探针', `确定让「${esc(n.name)}」卸载探针吗？节点在线时会立即执行；离线时要等它下次上线才会执行。`, '卸载')) return;
-      try { await api(`/api/admin/nodes/${encodeURIComponent(n.id)}/uninstall`, 'POST'); toast('已下发卸载指令'); m.close(); }
-      catch (e) { toast(e.message, 'err'); }
-    };
-    const bd = $('#btn-del', m.el);
-    if (bd) bd.onclick = async () => {
-      if (!await confirmBox('删除节点', `确定删除「${esc(n.name)}」的记录吗？如果它的探针还在运行，会自动重新接入，建议先卸载探针。`, '删除')) return;
-      try { await api(`/api/admin/nodes/${encodeURIComponent(n.id)}`, 'DELETE'); toast('已删除'); m.close(); route(); }
-      catch (e) { toast(e.message, 'err'); }
-    };
-  }
   const data = () => {
     if (range === 'live') return (n.hist || []).map(x => ({ t: x.t, up: x.up, down: x.down }));
     const mins = d.minutes || [];

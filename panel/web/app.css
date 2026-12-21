@@ -296,6 +296,7 @@ details.adv[open] summary{margin-bottom:12px}
 :root[data-theme=dark] .ny-bar b{color:#fff}
 .ny-ops{display:flex;gap:8px;justify-content:center}
 .ny-ops button{width:34px;height:30px;border-radius:6px;border:1px solid var(--ny-bar);background:transparent;color:var(--ny-text);cursor:pointer;display:grid;place-items:center}
+.ny-ops button.warn{color:var(--ny-warn)}.ny-ops button.danger{color:var(--ny-bad)}
 .ny-ops button:hover{border-color:var(--ny-text)}
 .ny-ops svg{width:18px;height:18px}
 .ny-empty{padding:40px!important;color:var(--muted)}
