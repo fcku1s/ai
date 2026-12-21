@@ -70,6 +70,10 @@ body[data-page="probe"] .main{max-width:none}
 .pfull .ny-body{width:min(1300px,100%);margin:0 auto}
 .pfull .ny-tbl{width:100%}
 .pfull .ny-tbl td,.pfull .ny-tbl th{padding-left:12px;padding-right:12px}
+/* 全屏探针：文字更平滑；CPU / 内存 / 存储进度条加宽到 160px（之前是 118px） */
+.pfull{-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}
+.pfull .ny-bar{width:160px}
+.pfull .ny-bar b{font-weight:600}
 
 .top{display:flex;align-items:center;gap:14px;margin-bottom:24px;min-height:40px;flex-wrap:wrap}
 .top h1{font:500 28px/1.2 var(--serif);margin:0;letter-spacing:-.2px}
