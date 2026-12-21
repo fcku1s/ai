@@ -204,6 +204,7 @@ async function agentSync(req, res) {
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
   // 地区自动识别：管理员手动设置过的地区不覆盖
   if (!node.regionLock) geo.refreshRegion(node, L.ip4 || L.ip6, () => store.save());
+  if (L.ip6) geo.refreshRegion6(node, L.ip6, () => store.save());
   if (b.ruleStatus && typeof b.ruleStatus === 'object') L.ruleStatus = sanitizeMap(b.ruleStatus, 120);
   if (b.diag && typeof b.diag === 'object') {
     const d = {};
@@ -292,6 +293,7 @@ function probeNodes(viewer, withHist) {
     };
     if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; item.uninstall = !!n.uninstall; }
     item.has6 = !!L?.ip6;
+    item.regionCode6 = L?.ip6 ? (n.regionCode6 || '') : '';
     // 掉线信息：离线起始时间、最近 1 小时掉线次数、近 60 分钟每 2 分钟的在线率
     const t = Date.now();
     item.offSince = online ? null : (L?.lastSeen || null);

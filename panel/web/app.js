@@ -552,7 +552,7 @@ PAGES.probe = async view => {
     return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
       <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
-      <td>${n.has6 ? flagHtml(n.regionCode) : '未知'}</td>
+      <td>${n.has6 ? flagHtml(n.regionCode6) : '未知'}</td>
       <td class="ny-ip">${ipCell}</td>
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
       <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>

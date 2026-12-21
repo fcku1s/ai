@@ -7,7 +7,8 @@ const OK_TTL = 24 * 3600e3;
 const FAIL_TTL = 10 * 60e3;
 const cache = new Map();   // ip -> { code, name, at }
 const tried = new Map();   // ip -> 最近一次失败时间
-const pending = new Set(); // 正在查询的节点 ID
+const pending = new Set(); // 正在查询的节点 ID（v4）
+const pending6 = new Set(); // 正在查询的节点 ID（v6）
 
 async function lookup(ip) {
   const c = cache.get(ip);
@@ -42,4 +43,23 @@ function refreshRegion(node, ip, onChange) {
     .finally(() => pending.delete(node.id));
 }
 
-module.exports = { refreshRegion };
+// IPv6 出口地区单独查询，结果存到 regionCode6，探针 v6 地区列显示它
+function refreshRegion6(node, ip6, onChange) {
+  if (!ip6 || isPrivateIp(ip6) || node.geoIp6 === ip6 || pending6.has(node.id)) return;
+  const t = tried.get(ip6);
+  if (t && Date.now() - t < FAIL_TTL) return;
+  pending6.add(node.id);
+  lookup(ip6)
+    .then(r => {
+      tried.delete(ip6);
+      node.geoIp6 = ip6;
+      if (node.regionCode6 !== r.code) {
+        node.regionCode6 = r.code;
+        onChange();
+      }
+    })
+    .catch(() => tried.set(ip6, Date.now()))
+    .finally(() => pending6.delete(node.id));
+}
+
+module.exports = { refreshRegion, refreshRegion6 };
