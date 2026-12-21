@@ -418,3 +418,8 @@ details.adv[open] summary{margin-bottom:12px}
 .pfull .ny-tbl th,.pfull .ny-sum b{font-weight:700}
 .pfull .ny-tabs>span,.pfull .ny-sum,.pfull #gtabs button,.pfull .ny-gname,.pfull .ny-gspeed{font-weight:600}
 .pfull-title{font-weight:700}
+
+/* 全站字体加粗、柔和：微软雅黑只有常规和粗体两档，这里用常规 + 极细描边让字形变厚但不生硬 */
+body{font-family:"Microsoft YaHei","微软雅黑",sans-serif;font-weight:500;-webkit-text-stroke:.3px currentColor}
+.ny,.ny-tbl td,.ny-tbl th{font-weight:600;-webkit-text-stroke:.3px currentColor}
+.ny-bar b{-webkit-text-stroke:.2px currentColor}
