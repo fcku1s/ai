@@ -801,7 +801,10 @@ async function selfUpdate(expect) {
 
 function publicIps() {
   const v4 = [], v6 = [];
-  for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) {
+  let ifaces = {};
+  // 部分虚拟机/容器里 os.networkInterfaces() 会报 EAFNOSUPPORT，不能因此让同步失败
+  try { ifaces = os.networkInterfaces() || {}; } catch { ifaces = {}; }
+  for (const list of Object.values(ifaces)) for (const a of list || []) {
     if (a.internal || isPrivateIp(a.address)) continue;
     (a.family === 'IPv4' || a.family === 4 ? v4 : v6).push(a.address);
   }
