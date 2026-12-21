@@ -300,6 +300,7 @@ details.adv[open] summary{margin-bottom:12px}
 .ny-ops button:hover{border-color:var(--ny-text)}
 .ny-ops svg{width:18px;height:18px}
 .ny-empty{padding:40px!important;color:var(--muted)}
+.term{margin:0;background:#0c0c0c;color:#cccccc;font:13px/1.55 Consolas,"Cascadia Mono","Courier New",monospace;padding:16px 18px;border-radius:8px;max-height:62vh;overflow:auto;white-space:pre;tab-size:4}
 .avail{margin-top:16px;padding:13px 15px;border:1px solid var(--line);border-radius:14px}
 .avail-h{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
 .avail-bar{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px;margin:9px 0 6px}
