@@ -651,22 +651,9 @@ PAGES.probe = async view => {
 async function nodeDetail(id, initRange = 'live') {
   let d;
   try { d = await api('/api/probe/node/' + encodeURIComponent(id)); } catch (e) { return toast(e.message, 'err'); }
-  const n = d.node;
+  let n = d.node;
   let range = initRange;
-  const m = modal({
-    title: n.name, wide: true, foot: false,
-    body: `<div style="display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap">${flagHtml(n.regionCode)}<span class="pill ${{ ok: 'ok', warn: 'warn', bad: 'bad' }[nodeState(n)]}"><span class="dot ${nodeState(n)}"></span>${esc(stateText(n))}</span><span class="pill ${n.type === 'entry' ? 'pri' : 'vio'}">${esc(n.group)} · ${n.type === 'entry' ? '入口' : '出口'}</span>${n.region ? `<span class="pill">${esc(n.region)}</span>` : ''}<span class="sp" style="flex:1"></span><div class="seg" id="rg">${[['live', '实时'], ['1h', '1 小时'], ['24h', '24 小时']].map(([k, t]) => `<button data-r="${k}" class="${k === range ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    <div class="detail-speeds">
-      <div class="ns u"><span><i></i>实时上传 ↑</span><b class="num">${rateParts(n.up).join('<small>') + '</small>'}</b></div>
-      <div class="ns d"><span><i></i>实时下载 ↓</span><b class="num">${rateParts(n.down).join('<small>') + '</small>'}</b></div>
-      <div class="ns"><span>累计上传</span><b class="num" style="font-size:21px">${fmtBytes(n.txTotal)}</b></div>
-      <div class="ns"><span>累计下载</span><b class="num" style="font-size:21px">${fmtBytes(n.rxTotal)}</b></div></div>
-    <div class="big-chart" id="dc"><canvas></canvas></div>
-    <div class="avail"><div class="avail-h"><span>近 1 小时在线情况</span><span class="muted">每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}</span></div>
-      <div class="avail-bar">${(n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
-      <div class="avail-h muted" style="font-size:11.5px"><span>60 分钟前</span><span>现在</span></div></div>
-    <div class="kv">
-      <div><span>CPU</span><b>${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核</b></div>
+  const kvHtml = n => `<div><span>CPU</span><b>${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核</b></div>
       <div><span>内存</span><b>${(n.mem || 0).toFixed(1)}% · ${fmtBytes(n.memUsed)} / ${fmtBytes(n.memTotal)}</b></div>
       <div><span>硬盘</span><b>${(n.disk || 0).toFixed(1)}% · ${fmtBytes(n.diskUsed)} / ${fmtBytes(n.diskTotal)}</b></div>
       <div><span>负载</span><b>${[n.load1, n.load5, n.load15].map(x => (x || 0).toFixed(2)).join(' / ')}</b></div>
@@ -674,8 +661,20 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>在线时长</span><b>${n.online ? fmtDur(n.uptime) : '离线，最后在线 ' + ago(n.lastSeen)}</b></div>
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
-      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>
-    </div>`,
+      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>`;
+  const m = modal({
+    title: n.name, wide: true, foot: false,
+    body: `<div style="display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap">${flagHtml(n.regionCode)}<span class="pill ${{ ok: 'ok', warn: 'warn', bad: 'bad' }[nodeState(n)]}"><span class="dot ${nodeState(n)}"></span>${esc(stateText(n))}</span><span class="pill ${n.type === 'entry' ? 'pri' : 'vio'}">${esc(n.group)} · ${n.type === 'entry' ? '入口' : '出口'}</span>${n.region ? `<span class="pill">${esc(n.region)}</span>` : ''}<span class="sp" style="flex:1"></span><div class="seg" id="rg">${[['live', '实时'], ['1h', '1 小时'], ['24h', '24 小时']].map(([k, t]) => `<button data-r="${k}" class="${k === range ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    <div class="detail-speeds">
+      <div class="ns u"><span><i></i>实时上传 ↑</span><b class="num" id="d-up">${rateParts(n.up).join('<small>') + '</small>'}</b></div>
+      <div class="ns d"><span><i></i>实时下载 ↓</span><b class="num" id="d-down">${rateParts(n.down).join('<small>') + '</small>'}</b></div>
+      <div class="ns"><span>累计上传</span><b class="num" id="d-tx" style="font-size:21px">${fmtBytes(n.txTotal)}</b></div>
+      <div class="ns"><span>累计下载</span><b class="num" id="d-rx" style="font-size:21px">${fmtBytes(n.rxTotal)}</b></div></div>
+    <div class="big-chart" id="dc"><canvas></canvas></div>
+    <div class="avail"><div class="avail-h"><span>近 1 小时在线情况</span><span class="muted">每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}</span></div>
+      <div class="avail-bar">${(n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
+      <div class="avail-h muted" style="font-size:11.5px"><span>60 分钟前</span><span>现在</span></div></div>
+    <div class="kv" id="d-kv">${kvHtml(n)}</div>`,
   });
   const wrap = $('#dc', m.el);
   const data = () => {
@@ -692,6 +691,22 @@ async function nodeDetail(id, initRange = 'live') {
   hoverable(wrap, draw, i => { const x = data()[i] || {}; return `<div class="muted">${fmtTime(x.t)}</div><div class="up-c">↑ ${fmtRate(x.up)}</div><div class="down-c">↓ ${fmtRate(x.down)}</div><div class="muted">CPU ${(x.cpu || 0).toFixed(0)}% · 内存 ${(x.mem || 0).toFixed(0)}%</div>`; });
   $('#rg', m.el).onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; range = b.dataset.r; $$('#rg button', m.el).forEach(x => x.classList.toggle('on', x === b)); draw(); };
   draw();
+  // 实时刷新：每 1.5 秒重新拉取节点数据，更新速率、累计流量、CPU/内存等明细和曲线；窗口关闭后自动停止
+  const refresh = async () => {
+    if (!m.el.isConnected) return clearInterval(timer);
+    let x;
+    try { x = await api('/api/probe/node/' + encodeURIComponent(id)); } catch { return; }
+    if (!m.el.isConnected) return clearInterval(timer);
+    d = x; n = x.node;
+    const put = (k, html) => { const e = $(`#${k}`, m.el); if (e) e.innerHTML = html; };
+    put('d-up', rateParts(n.up).join('<small>') + '</small>');
+    put('d-down', rateParts(n.down).join('<small>') + '</small>');
+    put('d-tx', fmtBytes(n.txTotal));
+    put('d-rx', fmtBytes(n.rxTotal));
+    put('d-kv', kvHtml(n));
+    draw();
+  };
+  const timer = setInterval(refresh, 1500);
 }
 
 /* ================= 仪表盘 ================= */
