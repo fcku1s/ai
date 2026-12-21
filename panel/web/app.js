@@ -571,7 +571,7 @@ PAGES.probe = async view => {
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.title = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
-    tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 连接：${n.udp ?? 0}`);
+    tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 转发会话：${n.udp ?? 0}`);
     tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
     tip('traffic', `累计上传：${nyBytes(n.txTotal)}\n累计下载：${nyBytes(n.rxTotal)}`);
     tip('cpu', `CPU：${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核`);

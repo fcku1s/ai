@@ -7,7 +7,7 @@
 //   POOL_SIZE     每个出口预连接数，默认 4（0 关闭）
 //   COUNT_INTERFACE 统计带宽的网卡，默认自动
 //   AUTO_UPDATE   0 关闭自动更新
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const fs = require('node:fs');
 const os = require('node:os');
 const net = require('node:net');
@@ -294,6 +294,7 @@ const userConns = new Map();
 
 /* =================== 双向转发 =================== */
 let relayActive = 0;
+let udpActive = 0; // 当前正在转发的 UDP 会话数（所有 UDP 规则合计）
 let relayBytes = 0; // 非 Linux 环境下用于估算带宽
 function pump(src, dst, { transform, count, onBytes, bucket }) {
   src.on('data', chunk => {
@@ -455,6 +456,13 @@ function startUdp(st) {
   const rule = st.cfg;
   const sock = dgram.createSocket({ type: BIND.includes(':') ? 'udp6' : 'udp4', reuseAddr: false });
   const sessions = new Map();
+  // 删除一个 UDP 转发会话，并同步计数（只计一次）
+  const delSession = k => {
+    const ss = sessions.get(k);
+    if (!ss) return;
+    sessions.delete(k); udpActive--;
+    try { ss.up?.close(); } catch {}
+  };
   sock.on('message', (msg, rinfo) => {
     const key = fmtAddr(rinfo.address, rinfo.port);
     let ss = sessions.get(key);
@@ -462,12 +470,12 @@ function startUdp(st) {
       const t = parseHostPort(order('r' + rule.id, rule.targets, rule.lb)[0]);
       if (!t) return;
       ss = { up: null, queue: [msg], last: Date.now() };
-      sessions.set(key, ss);
+      sessions.set(key, ss); udpActive++;
       (net.isIP(t.host) ? r => r(null, [{ address: t.host, family: net.isIP(t.host) }]) : r => resolveAll(t.host, r))((err, list) => {
         const addr = (list || []).find(a => st.cfg.allowPrivate || !isPrivateIp(a.address));
-        if (err || !addr) { sessions.delete(key); return; }
+        if (err || !addr) { delSession(key); return; }
         const up = dgram.createSocket(addr.family === 6 ? 'udp6' : 'udp4');
-        up.on('error', () => { up.close(); sessions.delete(key); });
+        up.on('error', () => { up.close(); delSession(key); });
         up.on('message', m => { ss.last = Date.now(); addTraffic(rule.id, m.length); relayBytes += m.length; sock.send(m, rinfo.port, rinfo.address); });
         up.connect(t.port, addr.address, () => { ss.up = up; for (const q of ss.queue) up.send(q); ss.queue = []; });
       });
@@ -480,9 +488,9 @@ function startUdp(st) {
   });
   const sweep = setInterval(() => {
     const now = Date.now();
-    for (const [k, ss] of sessions) if (now - ss.last > 60e3) { try { ss.up?.close(); } catch {} sessions.delete(k); }
+    for (const k of [...sessions.keys()]) if (now - sessions.get(k).last > 60e3) delSession(k);
   }, 15e3);
-  sock.on('close', () => { clearInterval(sweep); for (const ss of sessions.values()) { try { ss.up?.close(); } catch {} } });
+  sock.on('close', () => { clearInterval(sweep); for (const k of [...sessions.keys()]) delSession(k); });
   return sock;
 }
 
@@ -767,7 +775,7 @@ function metrics() {
     swap: mi.SwapTotal ? (1 - (mi.SwapFree || 0) / mi.SwapTotal) * 100 : 0,
     disk: diskTotal ? (diskUsed / diskTotal) * 100 : 0, diskTotal, diskUsed,
     up, down, txTotal, rxTotal, load1: l1, load5: l5, load15: l15, uptime: os.uptime(),
-    ...countSockets(), relay: relayActive, cores: cpus.length, cpuModel: (cpus[0]?.model || '').trim(),
+    ...countSockets(), udp: udpActive, relay: relayActive, cores: cpus.length, cpuModel: (cpus[0]?.model || '').trim(),
     os: OS_NAME, arch: os.arch(), kernel: os.release(),
   };
 }
