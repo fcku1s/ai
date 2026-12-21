@@ -373,3 +373,32 @@ details.adv[open] summary{margin-bottom:12px}
   .ny-chip{flex-wrap:wrap;gap:8px}
   .ny-gspeed{gap:20px}
 }
+/* 手机端全屏探针：表格保持可读宽度，只在表格区域内左右滑动，不撑破页面 */
+@media (max-width:860px){
+  .pfull{overflow-x:hidden}
+  .pfull-top{padding:8px 12px;min-height:44px}
+  .pfull #view{padding:8px 8px 24px}
+  .pfull .ny{font-size:13px}
+  .pfull .ny-tabs{flex-wrap:wrap;gap:8px}
+  .pfull .ny-tabs>span{font-size:13px}
+  .pfull .ny-tabs #gtabs{display:flex;flex-wrap:wrap;gap:6px}
+  .pfull .ny-tabs #gtabs button{height:30px;padding:0 10px;font-size:13px}
+  .pfull .ny-sum{margin:8px 0 12px;font-size:13px;line-height:1.6}
+  .pfull .ny-chips{gap:8px;margin-bottom:8px}
+  .pfull .ny-gname{height:30px;padding:0 12px;font-size:13px}
+  .pfull .ny-gspeed{height:30px;gap:12px;padding:0 10px;font-size:13px}
+  .pfull .ny-body{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .pfull .ny-tbl{width:max-content;min-width:100%;font-size:12.5px}
+  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:5px 6px;white-space:nowrap;word-break:normal}
+  .pfull .ny-tbl th{font-size:13px}
+  .pfull .ny-bar{width:96px;height:26px}
+  .pfull .ny-bar b{font-size:12px}
+  .pfull .ny-st{width:30px;height:26px}
+  .pfull .ny-ops{gap:4px}
+  .pfull .ny-ops button{width:28px;height:26px}
+  .pfull .ny-empty{padding:24px!important}
+}
+/* 手机端控制台仪表盘：左右两栏改为上下排列，避免挤成窄条 */
+@media (max-width:860px){
+  .grid.g2[style*="minmax(0,1.6fr)"]{grid-template-columns:minmax(0,1fr)!important}
+}
