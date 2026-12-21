@@ -180,6 +180,10 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await shot(b, '16-手机版探针-深色.png', { url: BASE + '/probe.html?theme=dark', w: 390, h: 844, mobile: true, wait: 4000 });
   await shot(b, '19-手机版控制台-仪表盘.png', { url: BASE + '/?theme=light#/dashboard', w: 390, h: 844, mobile: true, wait: 3500 });
   await shot(b, '20-手机版控制台-设备组.png', { url: BASE + '/?theme=light#/groups', w: 390, h: 844, mobile: true, wait: 3000 });
+  // 手机悬停提示：模拟触屏点击速率单元格，显示浮层；再点同一处关闭，再点空白处关闭
+  const tapJs = `(() => { const t = document.querySelector('#tb [data-tip]'); const r = t.getBoundingClientRect(); const pt = {bubbles:true,pointerType:'touch',clientX:r.left+10,clientY:r.top+10}; t.dispatchEvent(new PointerEvent('pointerdown', pt)); t.dispatchEvent(new MouseEvent('click', {bubbles:true})); return 1; })()`;
+  await shot(b, '22-手机版探针-点击显示悬停.png', { url: BASE + '/probe.html?theme=light', w: 390, h: 844, mobile: true, wait: 4000, full: false, js: tapJs });
+  await shot(b, '23-手机版探针-再点关闭悬停.png', { url: null, w: 390, h: 844, mobile: true, full: false, js: `(() => { const t = document.querySelector('#tb [data-tip]'); const r = t.getBoundingClientRect(); t.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,pointerType:'touch',clientX:r.left+10,clientY:r.top+10})); t.dispatchEvent(new MouseEvent('click', {bubbles:true})); return 1; })()` });
   b.close();
   sims.forEach(s => s.stop());
   cleanup();

@@ -632,8 +632,26 @@ PAGES.probe = async view => {
     ptip.style.top = Math.max(8, y) + 'px';
   };
   const tbody = $('#tb');
-  tbody.addEventListener('mousemove', e => { tipX = e.clientX; tipY = e.clientY; tipHover = e.target.closest('[data-tip]'); paintTip(); });
+  // 鼠标：移动时显示，移出表格时隐藏。手机（触屏）：点一下显示，再点同一处或点别处即关闭
+  let touchAt = 0;
+  tbody.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    touchAt = Date.now();
+    const t = e.target.closest('[data-tip]');
+    if (!t || t === tipHover) { tipHover = null; }
+    else { tipHover = t; tipX = e.clientX; tipY = e.clientY; }
+    paintTip();
+  });
+  tbody.addEventListener('mousemove', e => {
+    if (Date.now() - touchAt < 800) return; // 触屏点击后浏览器会补发 mousemove，忽略它，避免刚关掉又打开
+    tipX = e.clientX; tipY = e.clientY; tipHover = e.target.closest('[data-tip]'); paintTip();
+  });
   tbody.addEventListener('mouseleave', () => { tipHover = null; paintTip(); });
+  const offTouch = e => {
+    if (!tbody.isConnected) { document.removeEventListener('pointerdown', offTouch); return; }
+    if (e.pointerType === 'touch' && !tbody.contains(e.target) && !ptip.contains(e.target)) { tipHover = null; paintTip(); }
+  };
+  document.addEventListener('pointerdown', offTouch);
   S.timers.push(setInterval(paintTip, 500));
   $('#tb').onclick = async e => {
     const tr = e.target.closest('tr[data-id]');
@@ -658,7 +676,8 @@ PAGES.probe = async view => {
       }
       return;
     }
-    nodeDetail(id, 'live');
+    // 只有点「详情」按钮才打开曲线弹窗，点行内其他地方不再弹出（手机端点按用来显示悬停提示）
+    if (act === 'info') return nodeDetail(id, 'live');
   };
   tabs(); render(true);
 
