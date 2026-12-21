@@ -440,3 +440,8 @@ body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-web
 
 /* 探针悬停浮层：数据刷新时只改文字，不闪烁 */
 .ptip{position:fixed;z-index:60;display:none;max-width:320px;padding:8px 11px;border-radius:8px;background:var(--text);color:var(--bg);font-size:12.5px;line-height:1.55;white-space:pre-line;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+
+/* 字体最终设置：全站微软雅黑常规，不加粗、不描边 */
+*{font-weight:400 !important;-webkit-text-stroke:0 !important}
+body,.ny,.ny *,.pfull,.pfull *{font-family:"Microsoft YaHei","微软雅黑",sans-serif !important}
+body,.pfull{-webkit-font-smoothing:antialiased}
