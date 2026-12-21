@@ -22,7 +22,13 @@ const STATIC = {
   '/app.css': [path.join(WEB, 'app.css'), 'text/css; charset=utf-8'],
   '/app.js': [path.join(WEB, 'app.js'), 'text/javascript; charset=utf-8'],
   '/favicon.svg': [path.join(WEB, 'favicon.svg'), 'image/svg+xml'],
+  '/terminal.html': [path.join(WEB, 'terminal.html'), 'text/html; charset=utf-8'],
+  '/terminal.js': [path.join(WEB, 'terminal.js'), 'text/javascript; charset=utf-8'],
+  '/vendor/xterm.js': [path.join(WEB, 'vendor', 'xterm.js'), 'text/javascript; charset=utf-8'],
+  '/vendor/xterm.css': [path.join(WEB, 'vendor', 'xterm.css'), 'text/css; charset=utf-8'],
+  '/vendor/addon-fit.js': [path.join(WEB, 'vendor', 'addon-fit.js'), 'text/javascript; charset=utf-8'],
   '/agent/agent.js': [path.join(AGENT_DIR, 'agent.js'), 'text/javascript; charset=utf-8'],
+  '/agent/term.js': [path.join(AGENT_DIR, 'term.js'), 'text/javascript; charset=utf-8'],
   '/agent/install.sh': [path.join(AGENT_DIR, 'install.sh'), 'text/x-shellscript; charset=utf-8'],
 };
 

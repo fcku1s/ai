@@ -3,9 +3,10 @@
 #   安装： curl -fsSL https://面板地址/agent/install.sh | bash -s -- --panel https://面板地址 --token 令牌
 #   卸载： bash install.sh --uninstall
 #   参数： --no-tune 不修改内核网络参数；--pool N 预连接数量（默认 4）；--bind 地址 监听地址
+#          --no-terminal 不安装网页终端组件（面板上的「终端」按钮将无法连接这台节点）
 set -euo pipefail
 
-PANEL=""; TOKEN=""; TUNE=1; UNINSTALL=0; POOL=4; BIND="0.0.0.0"
+PANEL=""; TOKEN=""; TUNE=1; UNINSTALL=0; POOL=4; BIND="0.0.0.0"; TERMINAL=1
 while [ $# -gt 0 ]; do
   case "$1" in
     --panel) PANEL="${2:-}"; shift 2 ;;
@@ -13,6 +14,7 @@ while [ $# -gt 0 ]; do
     --pool) POOL="${2:-4}"; shift 2 ;;
     --bind) BIND="${2:-0.0.0.0}"; shift 2 ;;
     --no-tune) TUNE=0; shift ;;
+    --no-terminal) TERMINAL=0; shift ;;
     --uninstall) UNINSTALL=1; shift ;;
     *) echo "未知参数：$1"; exit 1 ;;
   esac
@@ -20,13 +22,14 @@ done
 
 [ "$(id -u)" = "0" ] || { echo "请使用 root 运行"; exit 1; }
 DIR=/opt/danke-agent
+# 由 root 执行的文件（终端组件、卸载脚本）单独放在 root 专属目录，转发程序的 danke 用户无法改动
+ROOTDIR=/opt/danke-root
 SVC=danke-agent
 
 if [ "$UNINSTALL" = "1" ]; then
-  systemctl disable --now "$SVC" 2>/dev/null || true
-  systemctl disable --now danke-agent-uninstall.path 2>/dev/null || true
-  rm -f "/etc/systemd/system/$SVC.service" /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
-  rm -rf "$DIR"
+  for u in "$SVC" danke-term danke-agent-uninstall.path; do systemctl disable --now "$u" 2>/dev/null || true; done
+  rm -f "/etc/systemd/system/$SVC.service" /etc/systemd/system/danke-term.service /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
+  rm -rf "$DIR" "$ROOTDIR"
   systemctl daemon-reload
   id danke >/dev/null 2>&1 && userdel danke 2>/dev/null || true
   echo "已卸载"
@@ -68,19 +71,32 @@ node --check "$DIR/agent.new.js" || { echo "节点程序语法检查失败"; rm 
 mv -f "$DIR/agent.new.js" "$DIR/agent.js"
 chown -R danke:danke "$DIR"
 chmod 750 "$DIR"
+# 旧版本把 uninstall.sh 放在 danke 用户的目录里，root 执行它不安全，这里删除
+rm -f "$DIR/uninstall.sh"
+
+mkdir -p "$ROOTDIR"
+chown root:root "$ROOTDIR"; chmod 755 "$ROOTDIR"
 
 # 远程卸载：面板下发卸载指令后，节点写入 uninstall.request，root 的 path 单元监视到后执行 uninstall.sh
-cat > "$DIR/uninstall.sh" <<'UNINST'
+cat > "$ROOTDIR/uninstall.sh" <<'UNINST'
 #!/bin/bash
 # 由 install.sh 生成（root 执行）：卸载 DanKe 节点探针
 sleep 2
-systemctl disable --now danke-agent 2>/dev/null
-systemctl disable --now danke-agent-uninstall.path 2>/dev/null
-rm -f /etc/systemd/system/danke-agent.service /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
-rm -rf /opt/danke-agent
+for u in danke-agent danke-term danke-agent-uninstall.path; do systemctl disable --now "$u" 2>/dev/null; done
+rm -f /etc/systemd/system/danke-agent.service /etc/systemd/system/danke-term.service /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
+rm -rf /opt/danke-agent /opt/danke-root
 systemctl daemon-reload
 UNINST
-chown root:root "$DIR/uninstall.sh"; chmod 700 "$DIR/uninstall.sh"
+chown root:root "$ROOTDIR/uninstall.sh"; chmod 700 "$ROOTDIR/uninstall.sh"
+
+# 网页终端组件（root 运行；只在管理员打开终端时启动 shell）
+if [ "$TERMINAL" = "1" ]; then
+  command -v script >/dev/null 2>&1 || { (apt-get install -y util-linux || dnf install -y util-linux || yum install -y util-linux || apk add --no-cache util-linux) >/dev/null 2>&1 || true; }
+  curl -fsSL "$PANEL/agent/term.js" -o "$ROOTDIR/term.new.js" || { echo "下载终端组件失败：$PANEL/agent/term.js"; exit 1; }
+  node --check "$ROOTDIR/term.new.js" || { echo "终端组件语法检查失败"; rm -f "$ROOTDIR/term.new.js"; exit 1; }
+  mv -f "$ROOTDIR/term.new.js" "$ROOTDIR/term.js"
+  chown root:root "$ROOTDIR/term.js"; chmod 644 "$ROOTDIR/term.js"
+fi
 
 umask 077
 cat > /etc/danke-agent.env <<EOF
@@ -169,15 +185,46 @@ Description=DanKe agent uninstall (triggered by panel)
 
 [Service]
 Type=oneshot
-ExecStart=/opt/danke-agent/uninstall.sh
+ExecStart=/opt/danke-root/uninstall.sh
 USVC
+if [ "$TERMINAL" = "1" ]; then
+  cat > /etc/systemd/system/danke-term.service <<EOF
+[Unit]
+Description=DanKe web terminal component (connects out to the panel; starts a shell only when an admin opens the terminal)
+After=network-online.target $SVC.service
+Wants=network-online.target
+
+[Service]
+User=root
+EnvironmentFile=/etc/danke-agent.env
+Environment=AGENT_ID_FILE=$DIR/node-id
+WorkingDirectory=$ROOTDIR
+ExecStart=$NODE_BIN --max-old-space-size=128 $ROOTDIR/term.js
+Restart=always
+RestartSec=3
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target
+EOF
+else
+  systemctl disable --now danke-term 2>/dev/null || true
+  rm -f /etc/systemd/system/danke-term.service "$ROOTDIR/term.js"
+fi
 systemctl daemon-reload
 systemctl enable --now danke-agent-uninstall.path >/dev/null 2>&1 || true
 systemctl enable "$SVC" >/dev/null
 systemctl restart "$SVC"
+if [ "$TERMINAL" = "1" ]; then
+  systemctl enable danke-term >/dev/null
+  systemctl restart danke-term
+fi
 sleep 2
 if systemctl is-active --quiet "$SVC"; then
   echo "安装完成，节点已启动。查看日志：journalctl -u $SVC -f"
+  if [ "$TERMINAL" = "1" ]; then
+    systemctl is-active --quiet danke-term && echo "网页终端组件已启动（日志：journalctl -u danke-term -f）" || echo "网页终端组件未启动，请查看：journalctl -u danke-term -n 30"
+  fi
 else
   echo "启动失败，请查看：journalctl -u $SVC -n 50"; exit 1
 fi

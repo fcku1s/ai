@@ -133,7 +133,8 @@ const tokenIndex = () => {
 };
 const clampNum = (v, max = 1e15) => (Number.isFinite(+v) && +v >= 0 ? Math.min(+v, max) : 0);
 
-async function agentSync(req, res) {
+// 节点认证：设备组令牌（Bearer）+ 节点 ID。同步接口与网页终端通道共用
+function agentAuth(req) {
   const ip = sec.clientIp(req);
   if (sec.agentFailLimiter.blocked(ip)) throw new HttpError(429, '失败次数过多');
   const m = String(req.headers.authorization || '').match(/^Bearer ([a-f0-9]{48})$/);
@@ -143,6 +144,11 @@ async function agentSync(req, res) {
     sec.agentFailLimiter.hit(ip);
     throw new HttpError(401, '节点令牌无效');
   }
+  return { ip, group, nodeId };
+}
+
+async function agentSync(req, res) {
+  const { ip, group, nodeId } = agentAuth(req);
   const b = await readJson(req, 4 * 1024 * 1024);
   const db = store.db;
   const now = Date.now();
@@ -379,7 +385,7 @@ function start() {
 }
 
 module.exports = {
-  agentSync, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag,
+  agentSync, agentAuth, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag,
   probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE,
   get rev() { return rev; },
 };

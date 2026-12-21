@@ -493,31 +493,7 @@ const ICON_INFO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_UNINST = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 
-// 24 小时曲线：以命令行窗口的形式输出（每 5 个分钟点汇总成一行）
-async function nodeTerminal(id, name) {
-  let d;
-  try { d = await api('/api/probe/node/' + encodeURIComponent(id)); } catch (e) { return toast(e.message, 'err'); }
-  const tt = t => new Date(t).toLocaleString('zh-CN', { hour12: false }).replace(/-/g, '/');
-  const mins = d.minutes || [];
-  const lines = [
-    'Microsoft Windows [DanKe 节点探针]',
-    '',
-    `C:\\DanKe> probe --node "${name}" --range 24h --step 5min`,
-    `采样 ${mins.length} 个分钟点，每 5 分钟汇总一行`,
-    '',
-    '时间                 状态   上行            下行            CPU      内存',
-  ];
-  const GROUP = 5;
-  for (let i = 0; i < mins.length; i += GROUP) {
-    const g = mins.slice(i, i + GROUP);
-    const avg = k => g.reduce((s, x) => s + (x[k] || 0), 0) / g.length;
-    const st = avg('on') >= 0.5 ? 'ON ' : 'OFF';
-    lines.push(`${tt(g[0].t)}  ${st}  ↑ ${nyRate(avg('up')).padStart(11)}  ↓ ${nyRate(avg('down')).padStart(11)}  ${avg('cpu').toFixed(1).padStart(5)}%  ${avg('mem').toFixed(1).padStart(5)}%`);
-  }
-  if (!mins.length) lines.push('暂无数据（节点刚接入，或历史数据还在积累）');
-  lines.push('', 'C:\\DanKe> _');
-  modal({ title: 'C:\\Windows\\System32\\cmd.exe — 24 小时曲线', wide: true, foot: false, body: `<pre class="term">${esc(lines.join('\n'))}</pre>` });
-}
+const ICON_CHART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/></svg>';
 
 PAGES.probe = async view => {
   const admin = S.me?.role === 'admin';
@@ -552,7 +528,7 @@ PAGES.probe = async view => {
       <td class="ny-ip">${ipCell}</td>
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
       <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>
-      <td><div class="ny-ops"><button data-a="chart" title="24 小时曲线（命令行）">${ICON_TERM}</button><button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin && !n.online ? `<button data-a="del" title="删除离线节点" class="danger">${ICON_DEL}</button>` : ''}</div></td></tr>`;
+      <td><div class="ny-ops">${admin ? `<button data-a="term" title="${n.online ? '终端（直接进入服务器）' : '节点离线，无法打开终端'}"${n.online ? '' : ' disabled'}>${ICON_TERM}</button>` : `<button data-a="chart" title="24 小时曲线">${ICON_CHART}</button>`}<button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin ? `<button data-a="del" title="删除离线节点" class="danger"${n.online ? ' hidden' : ''}>${ICON_DEL}</button>` : ''}</div></td></tr>`;
   };
   // 只在内容真正变化时才写 DOM（缓存在元素上比较）
   const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
@@ -586,6 +562,11 @@ PAGES.probe = async view => {
     if (!s.classList.contains(st)) { s.className = 'ny-st ' + st; s.innerHTML = ST_ICON[st]; }
     s.title = n.name + ' · ' + stateText(n);
     el.classList.toggle('off', !n.online);
+    // 在线状态变化时同步按钮：终端只能连在线节点，删除只给离线节点
+    const tb = $('[data-a="term"]', el);
+    if (tb && tb.disabled === !!n.online) { tb.disabled = !n.online; tb.title = n.online ? '终端（直接进入服务器）' : '节点离线，无法打开终端'; }
+    const db = $('[data-a="del"]', el);
+    if (db) db.hidden = !!n.online;
   };
   let sig = '';
   function render(force) {
@@ -610,7 +591,8 @@ PAGES.probe = async view => {
     if (!tr) return;
     const id = tr.dataset.id, b = e.target.closest('[data-a]');
     const act = b?.dataset.a;
-    if (act === 'chart') { const nn = snap.nodes.find(x => x.id === id); return nodeTerminal(id, nn?.name || ''); }
+    if (act === 'term') { window.open('/terminal.html#' + encodeURIComponent(id), '_blank'); return; }
+    if (act === 'chart') return nodeDetail(id, '24h');
     if (act === 'uninst' || act === 'del') {
       const n = snap.nodes.find(x => x.id === id);
       const name = esc(n?.name || '');

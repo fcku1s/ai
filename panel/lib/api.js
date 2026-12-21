@@ -676,6 +676,35 @@ route('GET', '/api/admin/sessions', 'admin', () => ({
 /* ---------- 节点同步 ---------- */
 route('POST', '/api/agent/sync', 'agent', ctx => core.agentSync(ctx.req, ctx.res));
 
+/* ---------- 网页终端 ---------- */
+const term = require('./term');
+const termSize = b => ({
+  cols: Math.round(U.num(b.cols, { name: '列数', min: 10, max: 500, def: 120 })),
+  rows: Math.round(U.num(b.rows, { name: '行数', min: 4, max: 200, def: 32 })),
+});
+route('POST', '/api/admin/nodes/:id/terminal', 'admin', async ctx => {
+  const n = db().nodes[ctx.params.id];
+  if (!n) throw new HttpError(404, '节点不存在');
+  if (!core.isOnline(n.id)) throw new HttpError(409, '节点离线，无法打开终端');
+  const { cols, rows } = termSize(await ctx.body());
+  const s = term.create(ctx.user, n, cols, rows);
+  store.audit(ctx.user, '打开网页终端', n.name, ctx.ip);
+  const L = core.live.get(n.id);
+  return { sid: s.sid, name: n.name, ip: L?.ip4 || n.publicIp || '' };
+});
+route('GET', '/api/admin/term/:sid/stream', 'admin', ctx => { term.openStream(term.get(ctx.params.sid, ctx.user), ctx.req, ctx.res); return undefined; });
+route('POST', '/api/admin/term/:sid/in', 'admin', async ctx => { const b = await ctx.body(); term.input(term.get(ctx.params.sid, ctx.user), b.d); return { ok: true }; });
+route('POST', '/api/admin/term/:sid/resize', 'admin', async ctx => { const { cols, rows } = termSize(await ctx.body()); term.resize(term.get(ctx.params.sid, ctx.user), cols, rows); return { ok: true }; });
+route('DELETE', '/api/admin/term/:sid', 'admin', ctx => { term.close(term.get(ctx.params.sid, ctx.user), '已在网页上关闭'); return { ok: true }; });
+// 节点端（root 终端组件）：用设备组令牌 + 节点 ID 认证
+route('GET', '/api/agent/term/poll', 'agent', ctx => term.agentPoll(core.agentAuth(ctx.req).nodeId, ctx.res));
+route('GET', '/api/agent/term/:sid/in', 'agent', ctx => term.agentIn(term.agentSession(core.agentAuth(ctx.req).nodeId, ctx.params.sid), ctx.res));
+route('POST', '/api/agent/term/:sid/out', 'agent', async ctx => {
+  const { nodeId } = core.agentAuth(ctx.req);
+  const s = term.agentSession(nodeId, ctx.params.sid);
+  return term.agentOut(s, await U.readJson(ctx.req, 2 * 1024 * 1024));
+});
+
 /* =================================================================== */
 async function handle(req, res, url) {
   const ip = sec.clientIp(req);
@@ -692,8 +721,10 @@ async function handle(req, res, url) {
       if (s) { ctx.session = s; ctx.user = s.user; }
       if (r.auth !== 'public' && !ctx.user) throw new HttpError(401, '请先登录');
       if (r.auth === 'admin') needAdmin(ctx);
-      if (sec.apiLimiter.hit(ctx.user ? 'u' + ctx.user.id : 'ip' + ip)) throw new HttpError(429, '请求过于频繁');
-      if (ctx.user && req.method !== 'GET') store.save();
+      // 网页终端的按键请求很频繁，不计入通用频率限制（仍需管理员登录），也不触发写盘
+      const isTerm = url.pathname.startsWith('/api/admin/term/');
+      if (!isTerm && sec.apiLimiter.hit(ctx.user ? 'u' + ctx.user.id : 'ip' + ip)) throw new HttpError(429, '请求过于频繁');
+      if (!isTerm && ctx.user && req.method !== 'GET') store.save();
     }
     return r.fn(ctx);
   }
