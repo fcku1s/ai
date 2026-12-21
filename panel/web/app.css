@@ -444,6 +444,10 @@ body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-web
 /* 字体最终设置：全站微软雅黑常规，不加粗、不描边 */
 *{font-weight:400 !important;-webkit-text-stroke:0 !important}
 body,.ny,.ny *,.pfull,.pfull *{font-family:"Microsoft YaHei","微软雅黑",sans-serif !important}
+
+/* 全站字体：英文和数字用 Inter（现代、适合深色监控后台），中文回退微软雅黑。不用纯 Arial */
+:root{--ui:Inter,"Microsoft YaHei","微软雅黑",system-ui,sans-serif}
+body,.ny,.ny *,.pfull,.pfull *,.num,.serif,.bar em,.mbar em,.lat,.ny-bar b{font-family:var(--ui) !important}
 body,.pfull{-webkit-font-smoothing:antialiased}
 
 /* 手机端探针放宽：行间距、单元格留白、分组与统计之间的间距都加大 */
