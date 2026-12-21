@@ -325,7 +325,7 @@ function cleanup() {
   S.timers.forEach(clearInterval); S.timers = [];
   if (S.es) { S.es.close(); S.es = null; }
   window.onresize = null;
-  $$('.modal-bg, .menu').forEach(el => el.remove());
+  $$('.modal-bg, .menu, .ptip').forEach(el => el.remove());
 }
 function layout(page) {
   if (FULL) {
@@ -549,8 +549,8 @@ PAGES.probe = async view => {
     const st = nodeState(n);
     // 出口 IP 列：管理员看 IPv4 / IPv6 两行；其他人看节点名称。鼠标悬停显示名称
     const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}` : esc(n.name);
-    return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}" title="${esc(n.name)}">
-      <td><span class="ny-st ${st}" title="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
+    return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
+      <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
       <td>${n.has6 ? flagHtml(n.regionCode) : '未知'}</td>
       <td class="ny-ip">${ipCell}</td>
@@ -569,7 +569,7 @@ PAGES.probe = async view => {
     setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
     setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.paused ? `<span class="ny-off">离线 · 最后在线 ${fmtT(n.offSince)}</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
-    const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.title = text; };
+    const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.dataset.tip = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
     tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 转发会话：${n.udp ?? 0}`);
     tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
@@ -578,7 +578,7 @@ PAGES.probe = async view => {
     tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
     tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
     const ipCell = el.querySelector('.ny-ip');
-    if (ipCell) ipCell.title = [n.ip4 || n.ip, n.ip6].filter(Boolean).join('\n') || n.name || '';
+    if (ipCell) ipCell.dataset.tip = [n.ip4 || n.ip, n.ip6].filter(Boolean).join('\n') || n.name || '';
     for (const k of ['cpu', 'mem', 'disk']) {
       const v = n[k] || 0;
       const b = $(`[data-f="${k}"] .ny-bar`, el);
@@ -588,7 +588,7 @@ PAGES.probe = async view => {
     }
     const st = nodeState(n), s = $('.ny-st', el);
     if (!s.classList.contains(st)) { s.className = 'ny-st ' + st; s.innerHTML = ST_ICON[st]; }
-    s.title = n.name + ' · ' + stateText(n);
+    s.dataset.tip = n.name + ' · ' + stateText(n);
     el.classList.toggle('off', !n.online);
     // 在线状态变化时同步按钮：终端只能连在线节点，删除只给离线节点
     const tb = $('[data-a="term"]', el);
@@ -614,6 +614,27 @@ PAGES.probe = async view => {
     }
     for (const n of list) update(n);
   }
+  // 悬停提示：自定义浮层，数据每 1.5 秒更新时只改文字，不会像原生 title 那样闪烁或收起
+  const ptip = document.createElement('div');
+  ptip.className = 'ptip';
+  document.body.append(ptip);
+  let tipHover = null, tipX = 0, tipY = 0;
+  const paintTip = () => {
+    const txt = tipHover && tipHover.isConnected ? tipHover.dataset.tip : '';
+    if (!txt) { ptip.style.display = 'none'; return; }
+    ptip.textContent = txt;
+    ptip.style.display = 'block';
+    const w = ptip.offsetWidth, h = ptip.offsetHeight;
+    let x = tipX + 14, y = tipY + 16;
+    if (x + w > innerWidth - 8) x = tipX - w - 14;
+    if (y + h > innerHeight - 8) y = tipY - h - 10;
+    ptip.style.left = Math.max(8, x) + 'px';
+    ptip.style.top = Math.max(8, y) + 'px';
+  };
+  const tbody = $('#tb');
+  tbody.addEventListener('mousemove', e => { tipX = e.clientX; tipY = e.clientY; tipHover = e.target.closest('[data-tip]'); paintTip(); });
+  tbody.addEventListener('mouseleave', () => { tipHover = null; paintTip(); });
+  S.timers.push(setInterval(paintTip, 500));
   $('#tb').onclick = async e => {
     const tr = e.target.closest('tr[data-id]');
     if (!tr) return;

@@ -437,3 +437,6 @@ body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-web
 /* 探针字体再细一点：进度条百分比 600，表格内容 400 */
 .pfull .ny-bar b{font-weight:600 !important}
 .pfull .ny-tbl td{font-weight:400 !important}
+
+/* 探针悬停浮层：数据刷新时只改文字，不闪烁 */
+.ptip{position:fixed;z-index:60;display:none;max-width:320px;padding:8px 11px;border-radius:8px;background:var(--text);color:var(--bg);font-size:12.5px;line-height:1.55;white-space:pre-line;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.22)}
