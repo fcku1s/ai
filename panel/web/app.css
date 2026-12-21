@@ -428,3 +428,8 @@ body{font-family:"Microsoft YaHei","微软雅黑",sans-serif;font-weight:500;-we
 body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-webkit-text-stroke:.1px currentColor}
 .ny-tbl th,.pfull .ny-tbl th,.pfull-title,.lg-top b,.lg-card h2{font-weight:700 !important}
 .ny-bar b{-webkit-text-stroke:0 !important}
+
+/* 探针字体对齐原版 199 截图：数字用 Segoe UI，进度条百分比加粗，表格内容常规粗细 */
+.pfull .ny{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+.pfull .ny-bar b{font-weight:700 !important;font-family:"Segoe UI","Microsoft YaHei",sans-serif;-webkit-text-stroke:0 !important}
+.pfull .ny-tbl td{font-weight:500 !important}
