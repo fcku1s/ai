@@ -19,6 +19,7 @@ const AGENT_DIR = path.join(__dirname, '..', 'agent');
 
 const STATIC = {
   '/': [path.join(WEB, 'index.html'), 'text/html; charset=utf-8'],
+  '/probe.html': [path.join(WEB, 'index.html'), 'text/html; charset=utf-8'], // 全屏探针页与控制台共用同一个入口，由 app.js 按路径区分
   '/app.css': [path.join(WEB, 'app.css'), 'text/css; charset=utf-8'],
   '/app.js': [path.join(WEB, 'app.js'), 'text/javascript; charset=utf-8'],
   '/favicon.svg': [path.join(WEB, 'favicon.svg'), 'image/svg+xml'],

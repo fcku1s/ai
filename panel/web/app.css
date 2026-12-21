@@ -54,6 +54,17 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side-foot .who{min-width:0;flex:1}.side-foot .who b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .main{min-width:0;padding:28px 36px 56px;max-width:1500px;width:100%}
 body[data-page="probe"] .main{max-width:none}
+
+/* 全屏探针页（/probe.html）：没有侧边栏，顶部只有控制台入口和设置 */
+.pfull{min-height:100vh;background:var(--bg)}
+.pfull-top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);min-height:50px}
+.pfull-top > a{color:var(--text);text-decoration:none;font-size:14px}
+.pfull-set{position:relative;margin-left:auto}
+.pfull-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:180px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.2);padding:6px;z-index:20}
+.pfull-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;color:var(--text);cursor:pointer;font-size:13.5px}
+.pfull-menu button:hover{background:var(--panel2)}
+.pfull #view{padding:16px 18px 40px}
+
 .top{display:flex;align-items:center;gap:14px;margin-bottom:24px;min-height:40px;flex-wrap:wrap}
 .top h1{font:500 28px/1.2 var(--serif);margin:0;letter-spacing:-.2px}
 .top .desc{color:var(--muted);font-size:13.5px}

@@ -6,6 +6,8 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
 const S = { me: null, info: { siteName: 'DanKe Relay', publicProbe: false }, page: '', es: null, timers: [], probeView: localGet('probeView') || 'card', probeGroup: 'all' };
+// 独立全屏探针页面（/probe.html）：没有侧边栏，从控制台「节点探针」跳转过去
+const FULL = location.pathname === '/probe.html';
 
 function localGet(k) { try { return localStorage.getItem('dk_' + k); } catch { return null; } }
 function localSet(k, v) { try { localStorage.setItem('dk_' + k, v); } catch {} }
@@ -326,10 +328,24 @@ function cleanup() {
   $$('.modal-bg, .menu').forEach(el => el.remove());
 }
 function layout(page) {
+  if (FULL) {
+    const home = S.me ? (S.me.role === 'admin' ? '/#/dashboard' : '/#/me') : '/#/login';
+    app.innerHTML = `<div class="pfull"><div class="pfull-top"><a href="${home}">控制台</a>
+        <div class="pfull-set"><button class="btn ghost" id="pset">${icon('set')}设置</button>
+          <div class="pfull-menu hide" id="pmenu"><button data-k="theme">切换深浅主题</button>${S.me ? '<button data-k="logout">退出登录</button>' : ''}</div></div></div>
+      <div id="view"></div></div>`;
+    $('#pset').onclick = () => $('#pmenu').classList.toggle('hide');
+    $('#pmenu').onclick = async e => {
+      const k = e.target.dataset.k;
+      if (k === 'theme') toggleTheme();
+      if (k === 'logout') { try { await api('/api/auth/logout', 'POST', {}); } catch {} S.me = null; location.reload(); }
+    };
+    return $('#view');
+  }
   const isAdmin = S.me?.role === 'admin';
   const nav = S.me ? NAV.filter(([, , adm]) => !adm || isAdmin).map(([sec, items]) => `<div class="nav-sec">${sec}</div>` +
-    items.map(([k, t, ic]) => `<a href="#/${k}" class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
-    `<div class="nav-sec">监控</div><a href="#/probe" class="on">${icon('probe')}节点探针</a>`;
+    items.map(([k, t, ic]) => `<a href="${k === 'probe' ? '/probe.html' : '#/' + k}" class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
+    `<div class="nav-sec">监控</div><a href="/probe.html" class="on">${icon('probe')}节点探针</a>`;
   const [title, desc] = TITLES[page] || ['', ''];
   app.innerHTML = `<div class="shell" id="shell"><aside class="side">
       <div class="brand"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div><div>${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
@@ -347,9 +363,11 @@ function layout(page) {
 }
 async function route() {
   cleanup();
-  const page = (location.hash.replace(/^#\/?/, '').split('?')[0]) || '';
+  const page = FULL ? 'probe' : ((location.hash.replace(/^#\/?/, '').split('?')[0]) || '');
   if (!S.me && page !== 'login' && !(page === 'probe' && S.info.publicProbe)) return renderLogin();
-  if (page === 'login') return S.me ? (location.hash = '#/probe') : renderLogin();
+  if (page === 'login') return S.me ? (location.hash = '#/dashboard') : renderLogin();
+  // 节点探针是独立全屏页面，控制台里的探针入口统一跳转过去
+  if (!FULL && page === 'probe') return location.replace('/probe.html');
   const key = PAGES[page] ? page : 'probe';
   if (TITLES[key] && NAV[2][1].some(x => x[0] === key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
   S.page = key;
@@ -375,7 +393,7 @@ function renderLogin() {
       ${field('密码', inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
       <div id="step2" class="hide">${field('两步验证码', inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), '请打开身份验证器 App 查看')}</div>
       <button class="btn pri" type="submit">登录</button>
-      ${S.info.publicProbe ? '<a class="btn ghost" href="#/probe">查看公开探针</a>' : ''}</div></form></div></div>`;
+      ${S.info.publicProbe ? '<a class="btn ghost" href="/probe.html">查看公开探针</a>' : ''}</div></form></div></div>`;
   const f = $('#lf');
   f.onsubmit = async e => {
     e.preventDefault();
