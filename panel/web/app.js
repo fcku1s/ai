@@ -329,8 +329,7 @@ function cleanup() {
 }
 function layout(page) {
   if (FULL) {
-    const home = S.me ? (S.me.role === 'admin' ? '/#/dashboard' : '/#/me') : '/#/login';
-    app.innerHTML = `<div class="pfull"><div class="pfull-top"><a href="${home}">控制台</a>
+    app.innerHTML = `<div class="pfull"><div class="pfull-top"><b class="pfull-title">探针</b>
         <div class="pfull-set"><button class="btn ghost" id="pset">${icon('set')}设置</button>
           <div class="pfull-menu hide" id="pmenu"><button data-k="theme">切换深浅主题</button>${S.me ? '<button data-k="logout">退出登录</button>' : ''}</div></div></div>
       <div id="view"></div></div>`;
@@ -344,8 +343,8 @@ function layout(page) {
   }
   const isAdmin = S.me?.role === 'admin';
   const nav = S.me ? NAV.filter(([, , adm]) => !adm || isAdmin).map(([sec, items]) => `<div class="nav-sec">${sec}</div>` +
-    items.map(([k, t, ic]) => `<a href="${k === 'probe' ? '/probe.html' : '#/' + k}" class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
-    `<div class="nav-sec">监控</div><a href="/probe.html" class="on">${icon('probe')}节点探针</a>`;
+    items.map(([k, t, ic]) => `<a href="${k === 'probe' ? '/probe.html' : '#/' + k}"${k === 'probe' ? ' target="_blank" rel="noopener"' : ''} class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
+    `<div class="nav-sec">监控</div><a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}节点探针</a>`;
   const [title, desc] = TITLES[page] || ['', ''];
   app.innerHTML = `<div class="shell" id="shell"><aside class="side">
       <div class="brand"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div><div>${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
@@ -366,8 +365,12 @@ async function route() {
   const page = FULL ? 'probe' : ((location.hash.replace(/^#\/?/, '').split('?')[0]) || '');
   if (!S.me && page !== 'login' && !(page === 'probe' && S.info.publicProbe)) return renderLogin();
   if (page === 'login') return S.me ? (location.hash = '#/dashboard') : renderLogin();
-  // 节点探针是独立全屏页面，控制台里的探针入口统一跳转过去
-  if (!FULL && page === 'probe') return location.replace('/probe.html');
+  // 节点探针是独立页面：控制台里不直接显示，而是新开一个探针标签页，控制台保持不动
+  if (!FULL && page === 'probe') {
+    if (!S.me) return location.replace('/probe.html');
+    window.open('/probe.html', '_blank', 'noopener');
+    return (location.hash = S.me.role === 'admin' ? '#/dashboard' : '#/me');
+  }
   const key = PAGES[page] ? page : 'probe';
   if (TITLES[key] && NAV[2][1].some(x => x[0] === key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
   S.page = key;
@@ -403,7 +406,7 @@ function renderLogin() {
       const r = await api('/api/auth/login', 'POST', b);
       if (r.needTotp) { $('#step2').classList.remove('hide'); $('[name=totp]', f).focus(); return; }
       await loadMe();
-      location.hash = '#/probe';
+      location.hash = S.me?.role === 'admin' ? '#/dashboard' : '#/me';
       route();
     } catch (err) { toast(err.message, 'err'); }
     finally { btn.disabled = false; }
