@@ -450,6 +450,28 @@ body,.ny,.ny *,.pfull,.pfull *{font-family:"Microsoft YaHei","微软雅黑",sans
 body,.ny,.ny *,.pfull,.pfull *,.num,.serif,.bar em,.mbar em,.lat,.ny-bar b{font-family:var(--ui) !important}
 body,.pfull{-webkit-font-smoothing:antialiased}
 
+/* 速率、开机时长、流量列：数字和单位不换行，列宽固定，离线/补机文字长短变化时排版不跳动 */
+.pfull .ny-tbl td[data-f="rate"],.pfull .ny-tbl td[data-f="traffic"]{white-space:nowrap}
+.pfull .ny-tbl td[data-f="uptime"]{width:150px;min-width:150px;white-space:nowrap}
+.pfull .ny-rep{display:inline-block;white-space:nowrap}
+
+/* 桌面端探针：列宽固定，所有行上下左右都对齐，内容变化时不跳动 */
+@media (min-width:861px){
+  .pfull .ny-tbl{table-layout:fixed}
+  .pfull .ny-tbl th:nth-child(1),.pfull .ny-tbl td:nth-child(1){width:56px}
+  .pfull .ny-tbl th:nth-child(2),.pfull .ny-tbl td:nth-child(2),
+  .pfull .ny-tbl th:nth-child(3),.pfull .ny-tbl td:nth-child(3){width:64px}
+  .pfull .ny-tbl th:nth-child(4),.pfull .ny-tbl td:nth-child(4){width:150px}
+  .pfull .ny-tbl th:nth-child(5),.pfull .ny-tbl td:nth-child(5){width:130px}
+  .pfull .ny-tbl th:nth-child(6),.pfull .ny-tbl td:nth-child(6){width:150px}
+  .pfull .ny-tbl th:nth-child(7),.pfull .ny-tbl td:nth-child(7){width:140px}
+  .pfull .ny-tbl th:nth-child(8),.pfull .ny-tbl td:nth-child(8),
+  .pfull .ny-tbl th:nth-child(9),.pfull .ny-tbl td:nth-child(9),
+  .pfull .ny-tbl th:nth-child(10),.pfull .ny-tbl td:nth-child(10){width:140px}
+  .pfull .ny-tbl th:nth-child(11),.pfull .ny-tbl td:nth-child(11){width:120px}
+  .pfull .ny-tbl td{overflow:hidden}
+}
+
 /* 手机端探针放宽：行间距、单元格留白、分组与统计之间的间距都加大 */
 @media (max-width:860px){
   .pfull #view{padding:14px 12px 32px}

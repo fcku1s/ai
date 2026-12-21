@@ -556,18 +556,20 @@ PAGES.probe = async view => {
       <td class="ny-ip">${ipCell}</td>
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
       <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>
-      <td><div class="ny-ops">${admin ? `<button data-a="term" title="${n.online ? '终端（直接进入服务器）' : '节点离线，无法打开终端'}"${n.online ? '' : ' disabled'}>${ICON_TERM}</button>` : `<button data-a="chart" title="24 小时曲线">${ICON_CHART}</button>`}<button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin ? `<button data-a="del" title="删除离线节点" class="danger"${n.online ? ' hidden' : ''}>${ICON_DEL}</button>` : ''}</div></td></tr>`;
+      <td><div class="ny-ops">${admin ? `<button data-a="term" title="${n.online ? '终端（直接进入服务器）' : '节点离线，无法打开终端'}"${n.online ? '' : ' disabled'}>${ICON_TERM}</button>` : `<button data-a="chart" title="24 小时曲线">${ICON_CHART}</button>`}<button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin ? `<button data-a="del" title="删除所有离线服务器" class="danger"${n.online ? ' hidden' : ''}>${ICON_DEL}</button>` : ''}</div></td></tr>`;
   };
   // 只在内容真正变化时才写 DOM（缓存在元素上比较）
   const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
 
   const fmtT = t => t ? new Date(t).toLocaleString('zh-CN', { hour12: false }).replace(/-/g, '/') : '—';
+  // 补机状态用的短时间：只显示 月/日 时:分，列宽固定，文字不会忽长忽短
+  const shortT = t => t ? new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
   // 每次收到新数据直接显示（不做插值动画），与之前的探针显示方式一致
   const update = n => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
     setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
-    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.paused ? `<span class="ny-off">离线 · 最后在线 ${fmtT(n.offSince)}</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
+    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : '<span class="ny-off">离线</span>');
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.dataset.tip = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
@@ -668,11 +670,18 @@ PAGES.probe = async view => {
         try { await api(`/api/admin/nodes/${encodeURIComponent(id)}/uninstall`, 'POST'); toast('已下发卸载指令'); }
         catch (err) { toast(err.message, 'err'); }
       } else {
-        if (!await confirmBox('删除节点', `确定删除「${name}」的记录吗？如果它的探针还在运行，会自动重新接入，建议先卸载探针。`, '删除')) return;
-        try {
-          await api(`/api/admin/nodes/${encodeURIComponent(id)}`, 'DELETE');
-          toast('已删除'); snap.nodes = snap.nodes.filter(x => x.id !== id); render(true);
-        } catch (err) { toast(err.message, 'err'); }
+        // 删除按钮：一次删除所有离线服务器（在线的不动）
+        const offs = snap.nodes.filter(x => !x.online);
+        if (!offs.length) return toast('没有离线的服务器', 'err');
+        if (!await confirmBox('删除所有离线服务器', `确定删除全部 ${offs.length} 台离线服务器的记录吗？如果它们的探针还在运行，会自动重新接入，建议先卸载探针。`, '删除全部')) return;
+        let okN = 0, failN = 0;
+        for (const x of offs) {
+          try { await api(`/api/admin/nodes/${encodeURIComponent(x.id)}`, 'DELETE'); okN++; }
+          catch { failN++; }
+        }
+        snap.nodes = snap.nodes.filter(x => x.online);
+        render(true);
+        toast(failN ? `已删除 ${okN} 台，失败 ${failN} 台` : `已删除 ${okN} 台离线服务器`, failN ? 'err' : undefined);
       }
       return;
     }
