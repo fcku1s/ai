@@ -470,6 +470,13 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull .ny-tbl th:nth-child(10),.pfull .ny-tbl td:nth-child(10){width:140px}
   .pfull .ny-tbl th:nth-child(11),.pfull .ny-tbl td:nth-child(11){width:120px}
   .pfull .ny-tbl td{overflow:hidden}
+  .pfull .ny-body{overflow-x:hidden}
+}
+
+/* 手机端：保留左右滑动查看，但隐藏下面的滚动条 */
+@media (max-width:860px){
+  .pfull .ny-body{scrollbar-width:none;-ms-overflow-style:none}
+  .pfull .ny-body::-webkit-scrollbar{display:none}
 }
 
 /* 手机端探针放宽：行间距、单元格留白、分组与统计之间的间距都加大 */
