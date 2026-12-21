@@ -64,7 +64,7 @@ body[data-page="probe"] .main{max-width:none}
 .pfull-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:8px;color:var(--text);cursor:pointer;font-size:13.5px}
 .pfull-menu button:hover{background:var(--panel2)}
 .pfull #view{padding:12px 14px 32px}
-.pfull-title{font:500 16px var(--serif)}
+.pfull-title{font:500 16px "Microsoft YaHei","微软雅黑",sans-serif}
 /* 探针页铺满宽度：服务器列表占满可用空间，两侧不留大片空白 */
 /* 探针页内容区限宽 1300px 并居中：比之前宽，但两侧仍留有空白，不贴到屏幕边缘 */
 .pfull .ny-body{width:min(1300px,100%);margin:0 auto}

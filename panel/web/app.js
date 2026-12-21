@@ -497,6 +497,14 @@ function nyRate(Bps) {
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
   return v.toFixed(2) + u[i];
 }
+// 速率颜色：越快越红。从灰色（几乎不跑流量）到红色（约 1Gbps 及以上），按对数刻度过渡
+function speedColor(Bps) {
+  const bits = (Bps || 0) * 8;
+  const t = Math.min(1, Math.log10(1 + bits / 1e6) / 3);
+  const from = [138, 143, 152], to = [255, 59, 48];
+  const c = from.map((f, k) => Math.round(f + (to[k] - f) * t));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
 function nyBytes(b) {
   b = b || 0;
   let i = 0;
@@ -560,7 +568,7 @@ PAGES.probe = async view => {
   const update = n => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
-    setH(el, 'rate', n.online ? `${nyRate(n.up)}<i class="u">↑</i><br>${nyRate(n.down)}<i class="d">↓</i>` : '-');
+    setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
     setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.replacedBy ? `<span class="ny-off">已由「${esc(n.replacedBy)}」替代</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.title = text; };
