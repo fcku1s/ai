@@ -402,3 +402,19 @@ details.adv[open] summary{margin-bottom:12px}
 @media (max-width:860px){
   .grid.g2[style*="minmax(0,1.6fr)"]{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* 登录页（与原版一致）：顶部栏 + 居中卡片 */
+.lg{min-height:100vh;background:var(--bg)}
+.lg-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
+.lg-top b{font:700 18px "Microsoft YaHei","微软雅黑",sans-serif}
+.lg-card{max-width:440px;margin:40px auto;padding:0 20px 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.lg-card h2{font:700 18px "Microsoft YaHei","微软雅黑",sans-serif;margin:0 -20px 20px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.lg-btn{width:100%;height:44px;margin-top:8px;justify-content:center}
+@media (max-width:860px){.lg-card{margin:24px 14px}}
+
+/* 全屏探针字体：比之前粗一点，接近原版观感 */
+.pfull .ny{font-weight:500}
+.pfull .ny-tbl td{font-weight:600}
+.pfull .ny-tbl th,.pfull .ny-sum b{font-weight:700}
+.pfull .ny-tabs>span,.pfull .ny-sum,.pfull #gtabs button,.pfull .ny-gname,.pfull .ny-gspeed{font-weight:600}
+.pfull-title{font-weight:700}

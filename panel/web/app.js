@@ -385,18 +385,18 @@ window.addEventListener('hashchange', route);
 /* ---------------- 登录 ---------------- */
 function renderLogin() {
   document.title = `登录 · ${S.info.siteName}`;
-  app.innerHTML = `<div class="login"><div class="login-art"><canvas id="art"></canvas>
-    <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div><div>${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
-    <div><h2>更快的中转，<br><em>看得见</em>的带宽。</h2><p>AES-256-GCM / ChaCha20 加密隧道、预连接 0-RTT、多出口故障转移，配合实时探针，每一比特的上传与下载都清清楚楚。</p></div>
-    <div class="feat"><div><b>0-RTT</b>预连接隧道</div><div><b>AEAD</b>端到端加密</div></div></div>
-    <div class="login-box"><form class="login-card" id="lf" autocomplete="on">
-      <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div></div>
-      <h1>登录控制台</h1><p class="muted" style="margin:0 0 22px">欢迎回来，请输入账号信息</p>
-      <div class="form"><div id="step1" class="form">${field('用户名', inp('username', '', 'autocomplete="username" required maxlength="64"'))}
-      ${field('密码', inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
-      <div id="step2" class="hide">${field('两步验证码', inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), '请打开身份验证器 App 查看')}</div>
-      <button class="btn pri" type="submit">登录</button>
-      ${S.info.publicProbe ? '<a class="btn ghost" href="/probe.html">查看公开探针</a>' : ''}</div></form></div></div>`;
+  // 登录页与原版一致：顶部一条栏（站点名 + 主题切换），下面一张卡片（标题、用户名、密码、登录按钮）
+  app.innerHTML = `<div class="lg"><div class="lg-top"><b>${esc(S.info.siteName)}</b><button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div>
+    <div class="lg-card"><h2>登录</h2>
+      <form id="lf" autocomplete="on">
+        <div id="step1">${field('用户名', inp('username', '', 'autocomplete="username" required maxlength="64"'))}
+        ${field('密码', inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
+        <div id="step2" class="hide">${field('两步验证码', inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), '请打开身份验证器 App 查看')}</div>
+        <button class="btn pri lg-btn" type="submit">登录</button>
+        ${S.info.publicProbe ? '<a class="btn ghost lg-btn" href="/probe.html">查看公开探针</a>' : ''}
+      </form></div></div>`;
+  $('.lg-theme').onclick = toggleTheme;
+
   const f = $('#lf');
   f.onsubmit = async e => {
     e.preventDefault();
@@ -411,7 +411,6 @@ function renderLogin() {
     } catch (err) { toast(err.message, 'err'); }
     finally { btn.disabled = false; }
   };
-  artAnim($('#art'));
 }
 function artAnim(cv) {
   if (!cv) return;

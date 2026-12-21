@@ -160,6 +160,7 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   console.log('开始截图…');
   const b = await browser();
   await shot(b, '08-登录页.png', { url: BASE + '/?theme=light#/login', full: false, wait: 2500 });
+  await shot(b, '21-手机版登录页.png', { url: BASE + '/?theme=dark#/login', w: 390, h: 844, mobile: true, full: false, wait: 2500 });
   await shot(b, '17-公开探针-未登录.png', { url: BASE + '/?theme=light#/probe', wait: 4000, full: false });
   await b.send('Page.navigate', { url: 'about:blank' });
   await b.send('Network.setCookie', { name: cookie.slice(0, cookie.indexOf('=')), value: cookie.slice(cookie.indexOf('=') + 1), url: BASE });
@@ -175,8 +176,10 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await shot(b, '12-用户管理.png', { url: BASE + '/?theme=light#/users', wait: 2500, full: false });
   await shot(b, '13-套餐与兑换码.png', { url: BASE + '/?theme=light#/plans', wait: 2500, full: false });
   await shot(b, '14-个人中心-两步验证.png', { url: BASE + '/?theme=light#/me', wait: 2500, full: false });
-  await shot(b, '15-手机版探针.png', { url: BASE + '/?theme=light#/probe', w: 390, h: 844, mobile: true, wait: 4000 });
-  await shot(b, '16-手机版探针-深色.png', { url: BASE + '/?theme=dark#/probe', w: 390, h: 844, mobile: true, wait: 4000 });
+  await shot(b, '15-手机版探针.png', { url: BASE + '/probe.html?theme=light', w: 390, h: 844, mobile: true, wait: 4000 });
+  await shot(b, '16-手机版探针-深色.png', { url: BASE + '/probe.html?theme=dark', w: 390, h: 844, mobile: true, wait: 4000 });
+  await shot(b, '19-手机版控制台-仪表盘.png', { url: BASE + '/?theme=light#/dashboard', w: 390, h: 844, mobile: true, wait: 3500 });
+  await shot(b, '20-手机版控制台-设备组.png', { url: BASE + '/?theme=light#/groups', w: 390, h: 844, mobile: true, wait: 3000 });
   b.close();
   sims.forEach(s => s.stop());
   cleanup();
