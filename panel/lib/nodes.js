@@ -22,6 +22,7 @@ const live = new Map();    // nodeId -> { m, lastSeen, ruleStatus, diag, hist, m
 const totalHist = [];      // 全站实时带宽
 const sseClients = new Set();
 const snapCache = new Map(); // 每次 tick 内，按视角缓存的快照 JSON
+const dbgIp = new Map(); // 临时调试：记录上次打印过的 IP 信息，只在变化时打印
 let agentHash = '';
 
 function bumpRev() { rev++; }
@@ -202,6 +203,14 @@ async function agentSync(req, res) {
   const pick = (list, fam) => (Array.isArray(list) ? list : []).map(String).find(x => net.isIP(x) === fam && !isPrivateIp(x)) || '';
   L.ip4 = net.isIPv4(reqIp) ? reqIp : pick(b.ips?.v4, 4);
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
+  // 临时调试日志：IP 信息变化时打印一次，确认面板收到的 ips 和解析结果
+  {
+    const sig = JSON.stringify([b.ips ?? null, L.ip4 || '', L.ip6 || '']);
+    if (dbgIp.get(nodeId) !== sig) {
+      dbgIp.set(nodeId, sig);
+      console.log(`[IP调试] ${node.name} reqIp=${reqIp} ips=${JSON.stringify(b.ips ?? null)} → ip4=${L.ip4 || '(空)'} ip6=${L.ip6 || '(空)'}`);
+    }
+  }
   // 地区自动识别：管理员手动设置过的地区不覆盖
   if (!node.regionLock) geo.refreshRegion(node, L.ip4 || L.ip6, () => store.save());
   if (L.ip6) geo.refreshRegion6(node, L.ip6, () => store.save());
