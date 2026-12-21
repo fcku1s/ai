@@ -10,8 +10,9 @@ const geo = require('./geo');
 const { HttpError, readJson, dayKey, monthKey, isPrivateIp } = require('./util');
 
 const AGENT_FILE = path.join(__dirname, '..', '..', 'agent', 'agent.js');
-// 超过这个时间没有收到节点同步，就判定离线。节点每 1.5 秒同步一次，4 秒允许约 2 次同步丢失/变慢，避免误判。
-const ONLINE_MS = 4e3;
+// 超过这个时间没有收到节点同步，就判定离线。节点每 1.5 秒同步一次。
+// 节点的转发和同步在同一个进程里，大流量（测速）时同步会被拖慢，所以留 8 秒的余量，避免把在线节点误判为断线。
+const ONLINE_MS = 8e3;
 const TICK_MS = 1500;      // 探针实时刷新间隔（与节点同步间隔一致）
 const HIST_POINTS = 400;   // 1.5 秒一个点，约 10 分钟
 const MIN_POINTS = 1440;   // 1 分钟一个点，24 小时
