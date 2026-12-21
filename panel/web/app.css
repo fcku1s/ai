@@ -445,3 +445,18 @@ body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-web
 *{font-weight:400 !important;-webkit-text-stroke:0 !important}
 body,.ny,.ny *,.pfull,.pfull *{font-family:"Microsoft YaHei","微软雅黑",sans-serif !important}
 body,.pfull{-webkit-font-smoothing:antialiased}
+
+/* 手机端探针放宽：行间距、单元格留白、分组与统计之间的间距都加大 */
+@media (max-width:860px){
+  .pfull #view{padding:14px 12px 32px}
+  .pfull .ny-tabs{margin-bottom:6px}
+  .pfull .ny-sum{margin:14px 0 18px;line-height:1.8}
+  .pfull .ny-chips{gap:12px;margin-bottom:14px}
+  .pfull .ny-gname{height:34px;padding:0 14px}
+  .pfull .ny-gspeed{height:34px;gap:16px;padding:0 12px}
+  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:11px 9px;line-height:1.75}
+  .pfull .ny-ip{line-height:1.8}
+  .pfull .ny-ops{gap:8px}
+  .pfull .ny-ops button{width:32px;height:30px}
+  .pfull .ny-bar{height:30px}
+}
