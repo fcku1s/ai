@@ -459,7 +459,7 @@ body,.pfull{-webkit-font-smoothing:antialiased}
 .pfull,.pfull *,.ptip{font-family:Arial,"Microsoft YaHei","微软雅黑",sans-serif !important}
 .pfull .ny-tbl th{font-weight:700 !important;font-size:13px}
 .pfull #gtabs button.on{font-weight:700 !important}
-.pfull .ny-bar b{font-family:"Arial Black",Arial,"Microsoft YaHei",sans-serif !important;font-weight:900 !important;font-size:14px;letter-spacing:0}
+.pfull .ny-bar b{font-family:"Arial Black",Arial,"Microsoft YaHei",sans-serif !important;font-weight:800 !important;font-size:16px;letter-spacing:0;text-shadow:0 0 2px rgba(0,0,0,.65)}
 
 /* 桌面端探针：和原版截图量出来的尺寸一致——行距 47px、字号 13px、列宽固定；进度条 113×29；按钮 35×29、间距 14px */
 @media (min-width:861px){
@@ -467,7 +467,7 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull .ny-sum{margin:5px 0 21px}
   .pfull .ny-chips{margin-bottom:10px}
   .pfull .ny-tbl{table-layout:fixed;width:1242px;margin:0 auto;font-size:13px}
-  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:1px 4px}
+  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:.1rem .2rem}
   .pfull .ny-tbl td{line-height:22px;overflow:hidden}
   .pfull .ny-tbl th:nth-child(1),.pfull .ny-tbl td:nth-child(1){width:46px}
   .pfull .ny-tbl th:nth-child(2),.pfull .ny-tbl td:nth-child(2){width:70px}
