@@ -567,7 +567,7 @@ PAGES.probe = async view => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
     setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
-    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.replacedBy ? `<span class="ny-off">已由「${esc(n.replacedBy)}」替代</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
+    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.paused ? `<span class="ny-off">离线 · 最后在线 ${fmtT(n.offSince)}</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.title = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址

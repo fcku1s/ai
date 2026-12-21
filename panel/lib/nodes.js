@@ -298,7 +298,7 @@ function probeNodes(viewer, withHist) {
     // 离线后，同一地区出现了更晚接入的在线节点（新机器替换），离线时长停止计时
     if (!online && n.regionCode && item.offSince) {
       const sub = (onlineByRegion.get(n.regionCode) || []).find(x => x.id !== n.id && (x.createdAt || 0) > item.offSince);
-      if (sub) { item.replacedBy = sub.name; item.offSince = null; }
+      if (sub) item.paused = true; // 同地区有新机器上线：离线计时暂停，保留最后在线时间（补机时间）
     }
     item.drops = (L?.drops || []).filter(x => t - x < 3600e3).length;
     if (L) {

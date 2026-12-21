@@ -433,3 +433,7 @@ body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-web
 .pfull .ny{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
 .pfull .ny-bar b{font-weight:700 !important;font-family:"Segoe UI","Microsoft YaHei",sans-serif;-webkit-text-stroke:0 !important}
 .pfull .ny-tbl td{font-weight:500 !important}
+
+/* 探针字体再细一点：进度条百分比 600，表格内容 400 */
+.pfull .ny-bar b{font-weight:600 !important}
+.pfull .ny-tbl td{font-weight:400 !important}
