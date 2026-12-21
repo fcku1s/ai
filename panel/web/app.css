@@ -423,3 +423,8 @@ details.adv[open] summary{margin-bottom:12px}
 body{font-family:"Microsoft YaHei","微软雅黑",sans-serif;font-weight:500;-webkit-text-stroke:.3px currentColor}
 .ny,.ny-tbl td,.ny-tbl th{font-weight:600;-webkit-text-stroke:.3px currentColor}
 .ny-bar b{-webkit-text-stroke:.2px currentColor}
+
+/* 字体粗细最终设置：接近原版（不粗不细），表头和标题保持加粗 */
+body,.ny,.ny-tbl td,.pfull .ny,.pfull .ny-tbl td{font-weight:500 !important;-webkit-text-stroke:.1px currentColor}
+.ny-tbl th,.pfull .ny-tbl th,.pfull-title,.lg-top b,.lg-card h2{font-weight:700 !important}
+.ny-bar b{-webkit-text-stroke:0 !important}
