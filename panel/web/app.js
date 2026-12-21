@@ -563,7 +563,7 @@ PAGES.probe = async view => {
     if (!el) return;
     target.set(n.id, { online: !!n.online, up: n.up || 0, down: n.down || 0, cpu: n.cpu || 0, mem: n.mem || 0, disk: n.disk || 0 });
     if (!n.online) setH(el, 'rate', '-');
-    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
+    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.replacedBy ? `<span class="ny-off">已由「${esc(n.replacedBy)}」替代</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const st = nodeState(n), s = $('.ny-st', el);
     if (!s.classList.contains(st)) { s.className = 'ny-st ' + st; s.innerHTML = ST_ICON[st]; }
@@ -640,9 +640,25 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
       <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>
-    </div>`,
+    </div>${S.me?.role === 'admin' ? `<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center">
+      ${n.uninstall ? '<span class="muted" style="margin-right:auto">已下发卸载指令，等待节点执行</span>' : ''}
+      <button class="btn" id="btn-uninst">卸载探针</button>${n.online ? '' : '<button class="btn" id="btn-del" style="color:var(--bad)">删除节点</button>'}</div>` : ''}`,
   });
   const wrap = $('#dc', m.el);
+  if (S.me?.role === 'admin') {
+    const bu = $('#btn-uninst', m.el);
+    if (bu) bu.onclick = async () => {
+      if (!await confirmBox('卸载探针', `确定让「${esc(n.name)}」卸载探针吗？节点在线时会立即执行；离线时要等它下次上线才会执行。`, '卸载')) return;
+      try { await api(`/api/admin/nodes/${encodeURIComponent(n.id)}/uninstall`, 'POST'); toast('已下发卸载指令'); m.close(); }
+      catch (e) { toast(e.message, 'err'); }
+    };
+    const bd = $('#btn-del', m.el);
+    if (bd) bd.onclick = async () => {
+      if (!await confirmBox('删除节点', `确定删除「${esc(n.name)}」的记录吗？如果它的探针还在运行，会自动重新接入，建议先卸载探针。`, '删除')) return;
+      try { await api(`/api/admin/nodes/${encodeURIComponent(n.id)}`, 'DELETE'); toast('已删除'); m.close(); route(); }
+      catch (e) { toast(e.message, 'err'); }
+    };
+  }
   const data = () => {
     if (range === 'live') return (n.hist || []).map(x => ({ t: x.t, up: x.up, down: x.down }));
     const mins = d.minutes || [];
@@ -664,22 +680,25 @@ PAGES.dashboard = async view => {
   const d = await api('/api/dashboard');
   const me = d.me, admin = me.role === 'admin';
   const quota = me.quotaGB > 0 ? Math.min(100, (me.usedBytes / (me.quotaGB * 1073741824)) * 100) : 0;
+  const siteHtml = s => [['用户', s.users], ['规则', s.rules], ['设备组', s.groups], ['在线节点', `${s.online} / ${s.nodes}`]].map(([k, v]) => `<div class="hs"><span>${k}</span><b>${v}</b></div>`).join('');
+  const topHtml = list => list.length ? list.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : '<div class="muted">暂无</div>';
   view.innerHTML = `<div class="grid g4">
-    <div class="card stat"><span>今日流量${admin ? '（全站）' : ''}</span><b>${fmtBytes(d.today)}</b><div class="ic">${icon('probe')}</div><div class="muted" style="font-size:12px">昨日 ${fmtBytes(d.yesterday)}</div></div>
-    <div class="card stat"><span>已用流量</span><b>${fmtBytes(me.usedBytes)}</b><div class="ic">${icon('box')}</div><div class="progress"><i style="width:${quota}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">额度 ${me.quotaGB > 0 ? me.quotaGB + ' GB' : '不限'}</div></div>
+    <div class="card stat"><span>今日流量${admin ? '（全站）' : ''}</span><b id="t-today">${fmtBytes(d.today)}</b><div class="ic">${icon('probe')}</div><div class="muted" style="font-size:12px">昨日 <span id="t-yest">${fmtBytes(d.yesterday)}</span></div></div>
+    <div class="card stat"><span>已用流量</span><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="ic">${icon('box')}</div><div class="progress"><i style="width:${quota}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">额度 ${me.quotaGB > 0 ? me.quotaGB + ' GB' : '不限'}</div></div>
     <div class="card stat"><span>转发规则</span><b>${me.ruleCount}<span class="muted" style="font-size:15px"> / ${me.maxRules || '∞'}</span></b><div class="ic">${icon('rules')}</div><div class="muted" style="font-size:12px">限速 ${me.speedMbps ? me.speedMbps + ' Mbps' : '不限'}</div></div>
     <div class="card stat"><span>到期时间</span><b style="font-size:22px;line-height:1.75">${fmtDate(me.expireAt)}</b><div class="ic">${icon('me')}</div><div style="font-size:12px" class="${me.state === '正常' ? 'ok-c' : 'bad-c'}">${esc(me.state)}</div></div></div>
     <div class="grid ${admin ? 'g2' : ''}" style="margin-top:16px;${admin ? 'grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)' : ''}">
       <div class="card"><h3>近 14 天流量</h3><div class="big-chart" id="bars" style="height:240px"><canvas></canvas></div></div>
       ${admin ? `<div class="card"><h3>站点概况</h3>
-        <div class="grid g2" style="gap:10px">${[['用户', d.site.users], ['规则', d.site.rules], ['设备组', d.site.groups], ['在线节点', `${d.site.online} / ${d.site.nodes}`]].map(([k, v]) => `<div class="hs"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-        <h3 style="margin-top:18px">今日流量排行</h3>${d.topUsers.length ? d.topUsers.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : '<div class="muted">暂无</div>'}</div>` : ''}
+        <div class="grid g2" style="gap:10px" id="t-site">${siteHtml(d.site)}</div>
+        <h3 style="margin-top:18px">今日流量排行</h3><div id="t-top">${topHtml(d.topUsers)}</div></div>` : ''}
     </div>
     ${admin ? `<div class="card" style="margin-top:16px"><h3>最近操作</h3>${d.audit.map(a => `<div class="list-row"><span class="muted num" style="width:120px">${fmtTime(a.t)}</span><b style="width:90px">${esc(a.user || '系统')}</b><span style="flex:1">${esc(a.action)} <span class="muted">${esc(a.detail)}</span></span></div>`).join('') || '<div class="muted">暂无</div>'}</div>` : ''}`;
-  const drawBars = () => {
+  let lastSeries = d.series, lastKey = JSON.stringify(d.series);
+  const drawBars = s => {
     const cv = $('#bars canvas');
     const { ctx, w, h } = setupCanvas(cv);
-    const s = d.series, max = niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1);
+    const max = niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1);
     const L = 70, B = 24, T = 8, cw = w - L - 6, ch = h - B - T, bw = cw / s.length;
     const gridC = C('grid'), axisC = C('axis'), pri = C('pri');
     ctx.font = '11.5px Cambria, Georgia, serif'; ctx.textBaseline = 'middle';
@@ -697,8 +716,23 @@ PAGES.dashboard = async view => {
       ctx.textBaseline = 'middle';
     });
   };
-  drawBars();
-  window.onresize = drawBars;
+  drawBars(d.series);
+  window.onresize = () => drawBars(lastSeries);
+
+  // 实时刷新：每 3 秒拉一次仪表盘数据，只更新数字和图表，不重建页面
+  const refresh = async () => {
+    let x;
+    try { x = await api('/api/dashboard'); } catch { return; }
+    if (!$('#t-today')) return; // 已切换到其他页面
+    $('#t-today').textContent = fmtBytes(x.today);
+    $('#t-yest').textContent = fmtBytes(x.yesterday);
+    $('#t-used').textContent = fmtBytes(x.me.usedBytes);
+    if (x.site) $('#t-site').innerHTML = siteHtml(x.site);
+    if (x.topUsers) $('#t-top').innerHTML = topHtml(x.topUsers);
+    const key = JSON.stringify(x.series);
+    if (key !== lastKey) { lastKey = key; lastSeries = x.series; drawBars(x.series); }
+  };
+  S.timers.push(setInterval(refresh, 3e3));
 };
 
 /* ================= 转发规则 ================= */

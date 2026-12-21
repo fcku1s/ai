@@ -19,6 +19,7 @@ let rev = Date.now();      // 配置版本，任何影响下发的修改都会�
 const live = new Map();    // nodeId -> { m, lastSeen, ruleStatus, diag, hist, mins, minAcc }
 const totalHist = [];      // 全站实时带宽
 const sseClients = new Set();
+const snapCache = new Map(); // 每次 tick 内，按视角缓存的快照 JSON
 let agentHash = '';
 
 function bumpRev() { rev++; }
@@ -210,6 +211,7 @@ async function agentSync(req, res) {
 
   const out = { rev, interval: 3, agentSha256: db.settings.autoUpdateAgents ? agentHash : '' };
   if (String(b.rev) !== String(rev)) out.cfg = buildConfig(group);
+  if (node.uninstall) out.uninstall = true; // 管理员下发的卸载指令，节点收到后自行卸载
   return out;
 }
 function sanitizeMap(o, maxLen) {
@@ -256,6 +258,14 @@ function isOnline(id) { return Date.now() - (live.get(id)?.lastSeen || 0) < ONLI
 function probeNodes(viewer, withHist) {
   const db = store.db;
   const list = [];
+  // 在线节点按地区分组，一次建好索引，避免每个离线节点都遍历全部节点（O(N²)）
+  const onlineByRegion = new Map();
+  for (const x of Object.values(db.nodes)) {
+    if (!x.regionCode || !isOnline(x.id)) continue;
+    const arr = onlineByRegion.get(x.regionCode) || [];
+    arr.push(x);
+    onlineByRegion.set(x.regionCode, arr);
+  }
   for (const n of Object.values(db.nodes)) {
     const g = db.deviceGroups[n.groupId];
     if (!g || (g.hideInProbe && viewer !== 'admin')) continue;
@@ -270,11 +280,16 @@ function probeNodes(viewer, withHist) {
       load1: m.load1, load5: m.load5, load15: m.load15, uptime: m.uptime, tcp: m.tcp, udp: m.udp, relay: m.relay,
       cores: m.cores, cpuModel: m.cpuModel, os: m.os, arch: m.arch, kernel: m.kernel, version: n.version, lastSeen: L?.lastSeen || null,
     };
-    if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; }
+    if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; item.uninstall = !!n.uninstall; }
     item.has6 = !!L?.ip6;
     // 掉线信息：离线起始时间、最近 1 小时掉线次数、近 60 分钟每 2 分钟的在线率
     const t = Date.now();
     item.offSince = online ? null : (L?.lastSeen || null);
+    // 离线后，同一地区出现了更晚接入的在线节点（新机器替换），离线时长停止计时
+    if (!online && n.regionCode && item.offSince) {
+      const sub = (onlineByRegion.get(n.regionCode) || []).find(x => x.id !== n.id && (x.createdAt || 0) > item.offSince);
+      if (sub) { item.replacedBy = sub.name; item.offSince = null; }
+    }
     item.drops = (L?.drops || []).filter(x => t - x < 3600e3).length;
     if (L) {
       const mins = L.mins.slice(-60);
@@ -309,6 +324,7 @@ function nodeMinutes(id) { return live.get(id)?.mins || []; }
 
 function tick() {
   const t = Date.now();
+  snapCache.clear();
   let up = 0, down = 0;
   for (const n of Object.values(store.db.nodes)) {
     const L = live.get(n.id);
@@ -340,7 +356,9 @@ function tick() {
   totalHist.push({ t, up, down });
   if (totalHist.length > HIST_POINTS) totalHist.shift();
   for (const c of sseClients) {
-    try { c.res.write(`event: snap\ndata: ${JSON.stringify(probeSnapshot(c.viewer, false))}\n\n`); }
+    // 同一种视角的快照只算一次，所有该视角的连接共用，避免 N 个连接重复计算
+    if (!snapCache.has(c.viewer)) snapCache.set(c.viewer, JSON.stringify(probeSnapshot(c.viewer, false)));
+    try { c.res.write(`event: snap\ndata: ${snapCache.get(c.viewer)}\n\n`); }
     catch { sseClients.delete(c); }
   }
 }

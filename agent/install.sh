@@ -24,7 +24,8 @@ SVC=danke-agent
 
 if [ "$UNINSTALL" = "1" ]; then
   systemctl disable --now "$SVC" 2>/dev/null || true
-  rm -f "/etc/systemd/system/$SVC.service" /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
+  systemctl disable --now danke-agent-uninstall.path 2>/dev/null || true
+  rm -f "/etc/systemd/system/$SVC.service" /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
   rm -rf "$DIR"
   systemctl daemon-reload
   id danke >/dev/null 2>&1 && userdel danke 2>/dev/null || true
@@ -67,6 +68,19 @@ node --check "$DIR/agent.new.js" || { echo "节点程序语法检查失败"; rm 
 mv -f "$DIR/agent.new.js" "$DIR/agent.js"
 chown -R danke:danke "$DIR"
 chmod 750 "$DIR"
+
+# 远程卸载：面板下发卸载指令后，节点写入 uninstall.request，root 的 path 单元监视到后执行 uninstall.sh
+cat > "$DIR/uninstall.sh" <<'UNINST'
+#!/bin/bash
+# 由 install.sh 生成（root 执行）：卸载 DanKe 节点探针
+sleep 2
+systemctl disable --now danke-agent 2>/dev/null
+systemctl disable --now danke-agent-uninstall.path 2>/dev/null
+rm -f /etc/systemd/system/danke-agent.service /etc/systemd/system/danke-agent-uninstall.path /etc/systemd/system/danke-agent-uninstall.service /etc/danke-agent.env /etc/sysctl.d/99-danke-relay.conf
+rm -rf /opt/danke-agent
+systemctl daemon-reload
+UNINST
+chown root:root "$DIR/uninstall.sh"; chmod 700 "$DIR/uninstall.sh"
 
 umask 077
 cat > /etc/danke-agent.env <<EOF
@@ -139,6 +153,26 @@ EOF
 fi
 
 systemctl daemon-reload
+cat > /etc/systemd/system/danke-agent-uninstall.path <<'UPATH'
+[Unit]
+Description=Watch for DanKe agent uninstall request
+
+[Path]
+PathExists=/opt/danke-agent/uninstall.request
+
+[Install]
+WantedBy=multi-user.target
+UPATH
+cat > /etc/systemd/system/danke-agent-uninstall.service <<'USVC'
+[Unit]
+Description=DanKe agent uninstall (triggered by panel)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/danke-agent/uninstall.sh
+USVC
+systemctl daemon-reload
+systemctl enable --now danke-agent-uninstall.path >/dev/null 2>&1 || true
 systemctl enable "$SVC" >/dev/null
 systemctl restart "$SVC"
 sleep 2

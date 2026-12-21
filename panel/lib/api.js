@@ -570,6 +570,16 @@ route('DELETE', '/api/admin/nodes/:id', 'admin', ctx => {
   return { ok: true };
 });
 
+route('POST', '/api/admin/nodes/:id/uninstall', 'admin', ctx => {
+  const n = db().nodes[ctx.params.id];
+  if (!n) throw new HttpError(404, '节点不存在');
+  // 节点在下一次同步时收到卸载指令；离线节点要等它再次上线才会执行
+  n.uninstall = true;
+  store.audit(ctx.user, '下发卸载探针', n.name, ctx.ip);
+  store.save();
+  return { ok: true };
+});
+
 /* ---------- 管理：套餐与兑换码 ---------- */
 function planInput(b) {
   const d = db();

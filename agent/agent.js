@@ -810,6 +810,16 @@ function publicIps() {
   }
   return { v4: v4.slice(0, 4), v6: v6.filter(x => !/^fe80/i.test(x)).slice(0, 4) };
 }
+// 面板下发卸载指令：节点服务以低权限运行，不能自己删除系统文件。
+// 这里只写一个请求标记文件，root 权限的 danke-agent-uninstall.path 单元监视到它后执行卸载脚本。
+let uninstalling = false;
+function selfUninstall() {
+  if (uninstalling) return;
+  uninstalling = true;
+  log('面板下发卸载指令，正在卸载探针');
+  try { fs.writeFileSync(path.join(__dirname, 'uninstall.request'), String(Date.now()), { mode: 0o600 }); }
+  catch (e) { uninstalling = false; log('卸载请求写入失败：', e.message); }
+}
 async function sync() {
   const snap = new Map(traffic);
   const body = {
@@ -834,6 +844,7 @@ async function sync() {
     log(`已应用新配置：${res.cfg.type === 'entry' ? '入口' : '出口'}，${res.cfg.rules.length} 条规则`);
   }
   rev = res.rev;
+  if (res.uninstall) selfUninstall();
   if (AUTO_UPDATE && res.agentSha256 && res.agentSha256 !== SELF_HASH) selfUpdate(res.agentSha256);
 }
 async function loop() {
