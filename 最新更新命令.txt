@@ -1,0 +1,34 @@
+卸载探针修复更新命令（节点端版本 1.1.0）
+==================================================
+
+问题原因：旧版节点端没有远程卸载组件，面板下发卸载后节点不会执行，所以看起来没反应。
+修复后：面板会先检查节点是否具备卸载能力；不具备时直接弹出提示，告诉你该执行哪条命令。
+
+一、面板服务器：拉取代码，更新面板文件，重启面板
+cd /root/DanKe-panel-src && git pull
+cp -rf panel/. /opt/danke-panel/panel/
+cp -f agent/agent.js agent/term.js agent/install.sh /opt/danke-panel/agent/
+systemctl restart danke-panel
+systemctl is-active danke-panel
+curl -fsS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/agent/agent.js
+
+最后一行应该输出 200。
+
+二、每台需要远程卸载的节点：重新运行一次安装命令（把 1.0.0 升级到 1.1.0，并安装卸载组件）
+curl -fsSL https://zf.iyifan.cc.cd/agent/install.sh | bash -s -- --panel https://zf.iyifan.cc.cd --token 你的节点令牌
+systemctl is-active danke-agent danke-term danke-agent-uninstall.path
+
+三行都应该输出 active。
+（danke-term 只在没有加 --no-terminal 时存在。）
+
+三、节点升级后，到探针页面点「卸载探针」图标即可远程卸载。
+
+四、如果某台节点不想升级，直接登录服务器执行卸载（面板的卸载按钮会提示这条命令）：
+curl -fsSL https://zf.iyifan.cc.cd/agent/install.sh | bash -s -- --uninstall
+
+五、出问题时查看日志：
+面板：journalctl -u danke-panel -n 50 --no-pager
+节点：journalctl -u danke-agent -n 50 --no-pager
+卸载组件：journalctl -u danke-agent-uninstall -n 50 --no-pager
+
+注意：卸载只能在节点在线时下发；离线节点要等它再次上线才会执行。

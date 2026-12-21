@@ -573,6 +573,9 @@ route('DELETE', '/api/admin/nodes/:id', 'admin', ctx => {
 route('POST', '/api/admin/nodes/:id/uninstall', 'admin', ctx => {
   const n = db().nodes[ctx.params.id];
   if (!n) throw new HttpError(404, '节点不存在');
+  if (n.uninstallable !== true) {
+    throw new HttpError(409, `「${n.name}」的探针版本较旧，不支持远程卸载。请在该服务器上以 root 执行设备组里的「卸载」命令（curl … | bash -s -- --uninstall）。`);
+  }
   // 节点在下一次同步时收到卸载指令；离线节点要等它再次上线才会执行
   n.uninstall = true;
   store.audit(ctx.user, '下发卸载探针', n.name, ctx.ip);

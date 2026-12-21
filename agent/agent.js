@@ -7,7 +7,7 @@
 //   POOL_SIZE     每个出口预连接数，默认 4（0 关闭）
 //   COUNT_INTERFACE 统计带宽的网卡，默认自动
 //   AUTO_UPDATE   0 关闭自动更新
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const fs = require('node:fs');
 const os = require('node:os');
 const net = require('node:net');
@@ -813,6 +813,12 @@ function publicIps() {
 }
 // 面板下发卸载指令：节点服务以低权限运行，不能自己删除系统文件。
 // 这里只写一个请求标记文件，root 权限的 danke-agent-uninstall.path 单元监视到它后执行卸载脚本。
+// 本节点是否具备远程卸载能力（安装时写入的卸载脚本和 path 单元都存在）。旧版安装没有这两项，面板会提示重新安装。
+function canUninstall() {
+  try {
+    return fs.existsSync('/opt/danke-root/uninstall.sh') && fs.existsSync('/etc/systemd/system/danke-agent-uninstall.path');
+  } catch { return false; }
+}
 let uninstalling = false;
 function selfUninstall() {
   if (uninstalling) return;
@@ -824,7 +830,7 @@ function selfUninstall() {
 async function sync() {
   const snap = new Map(traffic);
   const body = {
-    rev, boot: BOOT, seq: seq + 1, hostname: os.hostname(), version: VERSION,
+    rev, boot: BOOT, seq: seq + 1, hostname: os.hostname(), version: VERSION, uninstallable: canUninstall(),
     metrics: metrics(), traffic: Object.fromEntries(snap), ruleStatus, ips: publicIps(),
   };
   if (diagDirty) body.diag = diag;

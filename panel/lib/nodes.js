@@ -10,7 +10,8 @@ const geo = require('./geo');
 const { HttpError, readJson, dayKey, monthKey, isPrivateIp } = require('./util');
 
 const AGENT_FILE = path.join(__dirname, '..', '..', 'agent', 'agent.js');
-const ONLINE_MS = 15e3;
+// 超过这个时间没有收到节点同步，就判定离线。节点每 1.5 秒同步一次，4 秒允许约 2 次同步丢失/变慢，避免误判。
+const ONLINE_MS = 4e3;
 const TICK_MS = 1500;      // 探针实时刷新间隔（与节点同步间隔一致）
 const HIST_POINTS = 400;   // 1.5 秒一个点，约 10 分钟
 const MIN_POINTS = 1440;   // 1 分钟一个点，24 小时
@@ -165,6 +166,7 @@ async function agentSync(req, res) {
   if (node.groupId !== group.id) { node.groupId = group.id; bumpRev(); }
   if (node.publicIp !== ip) { node.publicIp = ip; if (group.type === 'exit') bumpRev(); }
   node.version = String(b.version || '').slice(0, 20);
+  node.uninstallable = b.uninstallable === true; // 旧版安装没有远程卸载能力
   node.lastSeen = now;
 
   // 流量：同一次启动内按序号去重，防止网络重试导致重复计费
@@ -214,6 +216,7 @@ async function agentSync(req, res) {
     L.diag = d; L.diagAt = now;
   }
   live.set(nodeId, L);
+  checkOnline(); // 节点刚上线时立即推送给页面
 
   const out = { rev, interval: 1500, agentSha256: db.settings.autoUpdateAgents ? agentHash : '' }; // 同步间隔（毫秒）
   if (String(b.rev) !== String(rev)) out.cfg = buildConfig(group);
@@ -361,12 +364,29 @@ function tick() {
   }
   totalHist.push({ t, up, down });
   if (totalHist.length > HIST_POINTS) totalHist.shift();
+  pushSnap();
+}
+
+// 向所有探针页面连接推送一次快照
+function pushSnap() {
   for (const c of sseClients) {
     // 同一种视角的快照只算一次，所有该视角的连接共用，避免 N 个连接重复计算
     if (!snapCache.has(c.viewer)) snapCache.set(c.viewer, JSON.stringify(probeSnapshot(c.viewer, false)));
     try { c.res.write(`event: snap\ndata: ${snapCache.get(c.viewer)}\n\n`); }
     catch { sseClients.delete(c); }
   }
+}
+
+// 在线状态变化（上线或离线）时立即推送，不等下一个 1.5 秒刷新周期
+function checkOnline() {
+  let changed = false;
+  for (const n of Object.values(store.db.nodes)) {
+    const L = live.get(n.id);
+    if (!L) continue;
+    const on = isOnline(n.id);
+    if (L.announced !== on) { L.announced = on; changed = true; }
+  }
+  if (changed) { snapCache.clear(); pushSnap(); }
 }
 
 function openStream(req, res, viewer) {
@@ -380,6 +400,7 @@ function openStream(req, res, viewer) {
 
 function start() {
   setInterval(tick, TICK_MS).unref();
+  setInterval(checkOnline, 500).unref(); // 每 0.5 秒检查一次上线/离线变化，离线最快约 4.5 秒显示
   setInterval(() => { checkActiveChanges(); pruneStats(); monthlyReset(); sec.pruneSessions(); }, 15e3).unref();
   checkActiveChanges();
 }
