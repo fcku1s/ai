@@ -308,13 +308,13 @@ function tweenRate(el, to) {
 
 /* ---------------- 布局与路由 ---------------- */
 const NAV = [
-  ['监控', [['probe', '节点探针', 'probe'], ['dashboard', '仪表盘', 'dash']]],
+  ['监控', [['probe', '节点探针', 'probe'], ['dashboard', '流量详情', 'dash']]],
   ['转发', [['rules', '转发规则', 'rules'], ['me', '个人中心', 'me']]],
   ['管理', [['groups', '设备组', 'groups'], ['nodes', '节点', 'nodes'], ['users', '用户', 'users'], ['user-groups', '用户组', 'ug'], ['plans', '套餐与兑换码', 'plan'], ['settings', '系统设置', 'set'], ['audit', '审计日志', 'audit']], true],
 ];
 const PAGES = {};
 const TITLES = {
-  probe: ['节点探针', '实时上传 / 下载带宽 · 每 3 秒刷新'], dashboard: ['仪表盘', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
+  probe: ['节点探针', ''], dashboard: ['流量详情', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
   groups: ['设备组', '入口 / 出口节点分组与对接'], nodes: ['节点', '已接入的服务器'], users: ['用户', '账号、额度与限速'],
   'user-groups': ['用户组', '控制用户可用的设备组'], plans: ['套餐与兑换码', ''], me: ['个人中心', '账户安全与套餐'],
   settings: ['系统设置', ''], audit: ['审计日志', '最近 500 条操作记录'],
@@ -353,6 +353,7 @@ async function route() {
   const key = PAGES[page] ? page : 'probe';
   if (TITLES[key] && NAV[2][1].some(x => x[0] === key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
   S.page = key;
+  document.body.dataset.page = key;
   document.title = `${TITLES[key][0]} · ${S.info.siteName}`;
   const view = layout(key);
   try { await PAGES[key](view); }
@@ -366,7 +367,7 @@ function renderLogin() {
   app.innerHTML = `<div class="login"><div class="login-art"><canvas id="art"></canvas>
     <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div><div>${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
     <div><h2>更快的中转，<br><em>看得见</em>的带宽。</h2><p>AES-256-GCM / ChaCha20 加密隧道、预连接 0-RTT、多出口故障转移，配合实时探针，每一比特的上传与下载都清清楚楚。</p></div>
-    <div class="feat"><div><b>0-RTT</b>预连接隧道</div><div><b>AEAD</b>端到端加密</div><div><b>3 秒</b>探针刷新</div></div></div>
+    <div class="feat"><div><b>0-RTT</b>预连接隧道</div><div><b>AEAD</b>端到端加密</div></div></div>
     <div class="login-box"><form class="login-card" id="lf" autocomplete="on">
       <div class="brand" style="padding:0"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div></div>
       <h1>登录控制台</h1><p class="muted" style="margin:0 0 22px">欢迎回来，请输入账号信息</p>
