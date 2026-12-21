@@ -531,6 +531,7 @@ PAGES.probe = async view => {
   // 只在内容真正变化时才写 DOM（缓存在元素上比较）
   const setH = (el, k, v) => { const x = $(`[data-f="${k}"]`, el); if (x && x._v !== v) { x._v = v; x.innerHTML = v; } };
 
+  const fmtT = t => t ? new Date(t).toLocaleString('zh-CN', { hour12: false }).replace(/-/g, '/') : '—';
   // 每次收到新数据直接显示（不做插值动画），与之前的探针显示方式一致
   const update = n => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
@@ -538,6 +539,16 @@ PAGES.probe = async view => {
     setH(el, 'rate', n.online ? `${nyRate(n.up)}<i class="u">↑</i><br>${nyRate(n.down)}<i class="d">↓</i>` : '-');
     setH(el, 'uptime', n.online ? nyUptime(n.uptime) : n.replacedBy ? `<span class="ny-off">已由「${esc(n.replacedBy)}」替代</span>` : `<span class="ny-off">离线 ${n.offSince ? ago(n.offSince).replace('前', '') : ''}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
+    const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.title = text; };
+    // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
+    tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 连接：${n.udp ?? 0}`);
+    tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
+    tip('traffic', `累计上传：${nyBytes(n.txTotal)}\n累计下载：${nyBytes(n.rxTotal)}`);
+    tip('cpu', `CPU：${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核`);
+    tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
+    tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
+    const ipCell = el.querySelector('.ny-ip');
+    if (ipCell) ipCell.title = [n.ip4 || n.ip, n.ip6].filter(Boolean).join('\n') || n.name || '';
     for (const k of ['cpu', 'mem', 'disk']) {
       const v = n[k] || 0;
       const b = $(`[data-f="${k}"] .ny-bar`, el);
