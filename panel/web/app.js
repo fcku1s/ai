@@ -497,12 +497,14 @@ function nyRate(Bps) {
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
   return v.toFixed(2) + u[i];
 }
-// 速率颜色：越快越红。从灰色（几乎不跑流量）到红色（约 1Gbps 及以上），按对数刻度过渡
+// 速率颜色：越快越红。0~100Mbps 由灰变琥珀色，100~500Mbps 由琥珀变红，500Mbps 及以上为纯红
 function speedColor(Bps) {
-  const bits = (Bps || 0) * 8;
-  const t = Math.min(1, Math.log10(1 + bits / 1e6) / 3);
-  const from = [138, 143, 152], to = [255, 59, 48];
-  const c = from.map((f, k) => Math.round(f + (to[k] - f) * t));
+  const mbps = (Bps || 0) * 8 / 1e6;
+  const grey = [138, 143, 152], amber = [240, 165, 40], red = [255, 59, 48];
+  const mix = (a, b, t) => a.map((x, k) => Math.round(x + (b[k] - x) * t));
+  const c = mbps <= 100
+    ? mix(grey, amber, mbps / 100)
+    : mix(amber, red, Math.min(1, (mbps - 100) / 400));
   return `rgb(${c[0]},${c[1]},${c[2]})`;
 }
 function nyBytes(b) {
