@@ -774,6 +774,7 @@ function metrics() {
 
 /* =================== 与面板同步 =================== */
 let rev = null, seq = 0, failCount = 0, updating = false, updateBlockedUntil = 0;
+let syncMs = 1500; // 同步间隔，由面板下发
 try {
   const cached = JSON.parse(fs.readFileSync(CFG_CACHE, 'utf8'));
   if (cached?.cfg) { applyConfig(cached.cfg); log('已加载本地缓存配置，面板连接前规则照常运行'); }
@@ -844,13 +845,15 @@ async function sync() {
     log(`已应用新配置：${res.cfg.type === 'entry' ? '入口' : '出口'}，${res.cfg.rules.length} 条规则`);
   }
   rev = res.rev;
+  // 同步间隔由面板决定（毫秒），默认 1.5 秒，保证上传下载数字 1.5 秒更新一次
+  if (Number(res.interval) >= 1000 && Number(res.interval) <= 10000) syncMs = Number(res.interval);
   if (res.uninstall) selfUninstall();
   if (AUTO_UPDATE && res.agentSha256 && res.agentSha256 !== SELF_HASH) selfUpdate(res.agentSha256);
 }
 async function loop() {
   try { await sync(); if (failCount) log('已恢复与面板的连接'); failCount = 0; }
   catch (e) { if (failCount++ % 20 === 0) log('同步失败：', e.message); }
-  setTimeout(loop, failCount ? Math.min(30e3, 3000 * failCount) : 3000);
+  setTimeout(loop, failCount ? Math.min(30e3, 3000 * failCount) : syncMs);
 }
 
 log(`DanKe 节点端 ${VERSION} 启动，节点 ID ${NODE_ID.slice(0, 8)}，预连接 ${POOL_SIZE}`);

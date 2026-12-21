@@ -11,8 +11,8 @@ const { HttpError, readJson, dayKey, monthKey, isPrivateIp } = require('./util')
 
 const AGENT_FILE = path.join(__dirname, '..', '..', 'agent', 'agent.js');
 const ONLINE_MS = 15e3;
-const TICK_MS = 3000;
-const HIST_POINTS = 200;   // 3 秒一个点，约 10 分钟
+const TICK_MS = 1500;      // 探针实时刷新间隔（与节点同步间隔一致）
+const HIST_POINTS = 400;   // 1.5 秒一个点，约 10 分钟
 const MIN_POINTS = 1440;   // 1 分钟一个点，24 小时
 
 let rev = Date.now();      // 配置版本，任何影响下发的修改都会递增
@@ -209,7 +209,7 @@ async function agentSync(req, res) {
   }
   live.set(nodeId, L);
 
-  const out = { rev, interval: 3, agentSha256: db.settings.autoUpdateAgents ? agentHash : '' };
+  const out = { rev, interval: 1500, agentSha256: db.settings.autoUpdateAgents ? agentHash : '' }; // 同步间隔（毫秒）
   if (String(b.rev) !== String(rev)) out.cfg = buildConfig(group);
   if (node.uninstall) out.uninstall = true; // 管理员下发的卸载指令，节点收到后自行卸载
   return out;
@@ -301,7 +301,7 @@ function probeNodes(viewer, withHist) {
       }
       item.avail = avail;
     }
-    if (withHist && L) item.hist = L.hist.slice(-120);
+    if (withHist && L) item.hist = L.hist.slice(-240);
     list.push(item);
   }
   // 固定顺序（按分组、名称），掉线时行不跳动，方便盯着看
@@ -316,7 +316,7 @@ function probeSnapshot(viewer, withHist) {
     totals: { nodes: nodes.length, online: on.length, up: sum(on, 'up'), down: sum(on, 'down'), relay: sum(on, 'relay'), today: store.db.stats.daily[dayKey()]?.total || 0 },
     nodes,
   };
-  if (withHist) snap.totalHist = totalHist.slice(-120);
+  if (withHist) snap.totalHist = totalHist.slice(-240);
   return snap;
 }
 const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
