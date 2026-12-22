@@ -7,7 +7,7 @@
 //   POOL_SIZE     每个出口预连接数，默认 4（0 关闭）
 //   COUNT_INTERFACE 统计带宽的网卡，默认自动
 //   AUTO_UPDATE   0 关闭自动更新
-const VERSION = '1.1.1';
+const VERSION = '1.1.2';
 const fs = require('node:fs');
 const os = require('node:os');
 const net = require('node:net');
@@ -808,16 +808,37 @@ async function selfUpdate(expect) {
   }
 }
 
+let ifaceErrLogged = false;
 function publicIps() {
   const v4 = [], v6 = [];
   let ifaces = {};
-  // 部分虚拟机/容器里 os.networkInterfaces() 会报 EAFNOSUPPORT，不能因此让同步失败
-  try { ifaces = os.networkInterfaces() || {}; } catch { ifaces = {}; }
+  // 部分虚拟机/容器里 os.networkInterfaces() 会报 EAFNOSUPPORT（例如 systemd 的 RestrictAddressFamilies 没有 AF_NETLINK），
+  // 不能因此让同步失败；失败时改用 /proc/net/if_inet6 读取 IPv6 地址
+  try { ifaces = os.networkInterfaces() || {}; } catch (e) {
+    ifaces = {};
+    if (!ifaceErrLogged) { ifaceErrLogged = true; log('读取网卡地址失败：', e.message); }
+  }
   for (const list of Object.values(ifaces)) for (const a of list || []) {
     if (a.internal || isPrivateIp(a.address)) continue;
     (a.family === 'IPv4' || a.family === 4 ? v4 : v6).push(a.address);
   }
-  return { v4: v4.slice(0, 4), v6: v6.filter(x => !/^fe80/i.test(x)).slice(0, 4) };
+  if (!v6.length) {
+    // /proc/net/if_inet6 每行：地址(32位十六进制) 接口索引 前缀长度 范围 标志 接口名；范围 00 为公网全局地址
+    try {
+      for (const line of fs.readFileSync('/proc/net/if_inet6', 'utf8').split('\n')) {
+        const f = line.trim().split(/\s+/);
+        if (f.length < 6 || f[3] !== '00') continue;
+        const h = f[0];
+        const addr = h.match(/.{4}/g).join(':').replace(/(^|:)0{1,3}/g, '$1');
+        // 用 node 自带的压缩规则把地址规整成标准写法
+        const norm = net.isIPv6(addr) ? addr : '';
+        if (!norm) continue;
+        if (isPrivateIp(norm) || /^fe80/i.test(norm)) continue;
+        v6.push(norm);
+      }
+    } catch {}
+  }
+  return { v4: v4.slice(0, 4), v6: [...new Set(v6)].slice(0, 4) };
 }
 // 面板下发卸载指令：节点服务以低权限运行，不能自己删除系统文件。
 // 这里只写一个请求标记文件，root 权限的 danke-agent-uninstall.path 单元监视到它后执行卸载脚本。
