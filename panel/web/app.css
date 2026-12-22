@@ -24,7 +24,8 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;min-height:100%}
+html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font:14px/1.6 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:var(--pri);text-decoration:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -404,13 +405,27 @@ details.adv[open] summary{margin-bottom:12px}
 }
 
 /* 登录页（与原版一致）：顶部栏 + 居中卡片 */
-.lg{min-height:100vh;background:var(--bg)}
+.lg{min-height:100vh;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column}
 .lg-top{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--panel2);border-bottom:1px solid var(--line)}
 .lg-top b{font:700 18px "Microsoft YaHei","微软雅黑",sans-serif}
 .lg-card{max-width:440px;margin:40px auto;padding:0 20px 24px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .lg-card h2{font:700 18px "Microsoft YaHei","微软雅黑",sans-serif;margin:0 -20px 20px;padding:16px 20px;border-bottom:1px solid var(--line)}
 .lg-btn{width:100%;height:44px;margin-top:8px;justify-content:center}
 @media (max-width:860px){.lg-card{margin:24px 14px}}
+/* 手机端登录页：卡片缩小并水平垂直居中；输入框 16px 避免手机浏览器点输入框时自动放大页面 */
+@media (max-width:860px){
+  .lg-top{padding:12px 16px}
+  .lg-top b{font-size:16px}
+  .lg-card{width:calc(100% - 48px);max-width:320px;margin:auto;padding:0 16px 20px;border-radius:12px}
+  .lg-card h2{font-size:16px;margin:0 -16px 16px;padding:13px 16px}
+  .lg .inp{height:42px;font-size:16px}
+  .lg-btn{height:42px;font-size:15px}
+  .lg .field label{font-size:12.5px}
+}
+/* 手机端：所有输入框字号 16px，避免 iOS 等浏览器点输入框时把页面自动放大 */
+@media (max-width:860px){
+  input,select,textarea,.inp{font-size:16px}
+}
 
 /* 全屏探针字体：比之前粗一点，接近原版观感 */
 .pfull .ny{font-weight:500}
@@ -466,7 +481,7 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull #view{padding-top:6px}
   .pfull .ny-sum{margin:5px 0 21px}
   .pfull .ny-chips{margin-bottom:10px}
-  .pfull .ny-tbl{table-layout:fixed;width:1242px;margin:0 auto;font-size:13px}
+  .pfull .ny-tbl{table-layout:fixed;width:100%;font-size:13px}
   .pfull .ny-tbl th,.pfull .ny-tbl td{padding:.1rem .2rem}
   .pfull .ny-tbl td{line-height:22px;overflow:hidden}
   .pfull .ny-tbl th:nth-child(1),.pfull .ny-tbl td:nth-child(1){width:46px}
@@ -484,7 +499,8 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull .ny-bar{width:113px;height:29px;border-radius:8px}
   .pfull .ny-ops{gap:14px}
   .pfull .ny-ops button{width:35px;height:29px}
-  .pfull .ny-body{overflow-x:hidden}
+  /* 和原版一样按窗口大小自适应：容器最窄 80% 宽（上限 100%），列宽按比例一起放大；窗口很窄时保持 1242px 不挤压 */
+  .pfull .ny-body{width:80%;min-width:1242px;max-width:100%;margin:0 auto;overflow-x:hidden}
 }
 
 /* 手机端：保留左右滑动查看，但隐藏下面的滚动条 */
@@ -493,17 +509,17 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull .ny-body::-webkit-scrollbar{display:none}
 }
 
-/* 手机端探针放宽：行间距、单元格留白、分组与统计之间的间距都加大 */
+/* 手机端探针间距：比之前收一点，不臃肿 */
 @media (max-width:860px){
-  .pfull #view{padding:14px 12px 32px}
-  .pfull .ny-tabs{margin-bottom:6px}
-  .pfull .ny-sum{margin:14px 0 18px;line-height:1.8}
-  .pfull .ny-chips{gap:12px;margin-bottom:14px}
-  .pfull .ny-gname{height:34px;padding:0 14px}
-  .pfull .ny-gspeed{height:34px;gap:16px;padding:0 12px}
-  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:11px 9px;line-height:1.75}
-  .pfull .ny-ip{line-height:1.8}
-  .pfull .ny-ops{gap:8px}
-  .pfull .ny-ops button{width:32px;height:30px}
-  .pfull .ny-bar{height:30px}
+  .pfull #view{padding:10px 10px 28px}
+  .pfull .ny-tabs{margin-bottom:4px}
+  .pfull .ny-sum{margin:10px 0 14px;line-height:1.65}
+  .pfull .ny-chips{gap:10px;margin-bottom:10px}
+  .pfull .ny-gname{height:32px;padding:0 12px}
+  .pfull .ny-gspeed{height:32px;gap:14px;padding:0 11px}
+  .pfull .ny-tbl th,.pfull .ny-tbl td{padding:8px 7px;line-height:1.6}
+  .pfull .ny-ip{line-height:1.65}
+  .pfull .ny-ops{gap:6px}
+  .pfull .ny-ops button{width:30px;height:28px}
+  .pfull .ny-bar{height:28px}
 }

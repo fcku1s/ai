@@ -166,6 +166,7 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await b.send('Network.setCookie', { name: cookie.slice(0, cookie.indexOf('=')), value: cookie.slice(cookie.indexOf('=') + 1), url: BASE });
   await shot(b, '01-探针总览-浅色.png', { url: BASE + '/?theme=light#/probe', wait: 4500 });
   await shot(b, '02-探针总览-深色.png', { url: BASE + '/?theme=dark#/probe', wait: 4500 });
+  await shot(b, '24-宽屏探针-电脑.png', { url: BASE + '/probe.html?theme=dark', w: 2218, h: 1139, full: false, wait: 4000 });
   await shot(b, '03-节点详情.png', { url: BASE + '/?theme=light#/probe', wait: 4000, full: false, js: `document.querySelector('#tb tr[data-id]').click()` });
   await shot(b, '05-转发规则.png', { url: BASE + '/?theme=light#/rules', wait: 3000, js: `document.querySelector('#all')?.click()` });
   await shot(b, '06-新建规则.png', { url: BASE + '/?theme=light#/rules', wait: 2500, full: false, js: `document.querySelector('#add').click(); setTimeout(()=>document.querySelector('details.adv')?.setAttribute('open',''),100)` });
