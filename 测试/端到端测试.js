@@ -63,7 +63,7 @@ async function waitFor(fn, ms = 20000) {
 
 (async () => {
   console.log('临时目录：', TMP);
-  run('panel', path.join(ROOT, 'panel/server.js'), { DATA_DIR: path.join(TMP, 'data'), PORT: PANEL_PORT, ADMIN_PASSWORD: 'Admin12345x' });
+  run('panel', path.join(ROOT, 'panel/server.js'), { DATA_DIR: path.join(TMP, 'data'), PORT: PANEL_PORT, TRUST_PROXY: '1', ADMIN_PASSWORD: 'Admin12345x' });
   await waitFor(() => fetch(BASE + '/api/public/info').then(r => r.ok));
 
   const admin = new Client();
@@ -89,6 +89,18 @@ async function waitFor(fn, ms = 20000) {
   const nodes = await waitFor(async () => { const n = (await admin.req('GET', '/api/admin/nodes')).nodes; return n.filter(x => x.online).length === 2 && n; });
   console.log('\n[节点接入]');
   ok(!!nodes, '入口与出口节点自动接入并在线');
+
+  // 探针「IP 更换次数」：首次上报不算，之后 IP 每变一次 +1
+  const fakeId = 'c'.repeat(32);
+  const fakeSync = ip => fetch(BASE + '/api/agent/sync', { method: 'POST', headers: { authorization: 'Bearer ' + entryG.token, 'x-node-id': fakeId, 'x-real-ip': ip, 'content-type': 'application/json' }, body: JSON.stringify({ hostname: 'IP 更换测试', version: '1.1.2', ips: { v4: [], v6: [] }, metrics: {}, traffic: {}, ruleStatus: {}, diag: {} }) });
+  const fakeIpChanges = async () => ((await admin.req('GET', '/api/probe')).nodes.find(x => x.id === fakeId) || {}).ipChanges;
+  await fakeSync('198.51.100.7');
+  await fakeSync('198.51.100.7');
+  ok(await fakeIpChanges() === 0, 'IP 更换次数：首次上报和不变时都是 0');
+  await fakeSync('198.51.100.8');
+  ok(await fakeIpChanges() === 1, 'IP 更换次数：IP 变化后变成 1');
+  await fakeSync('198.51.100.8');
+  ok(await fakeIpChanges() === 1, 'IP 更换次数：同一 IP 重复上报不会重复累加');
 
   const mk = async (name, port, exitGroupId, extra = {}) => (await admin.req('POST', '/api/rules', { name, entryGroupId: entryG.id, exitGroupId, listenPort: port, targets: [`127.0.0.1:${ECHO_PORT}`], allowPrivate: true, ...extra })).rule;
   const direct = await mk('直连', 18940, '');

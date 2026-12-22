@@ -167,7 +167,8 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await shot(b, '01-探针总览-浅色.png', { url: BASE + '/?theme=light#/probe', wait: 4500 });
   await shot(b, '02-探针总览-深色.png', { url: BASE + '/?theme=dark#/probe', wait: 4500 });
   await shot(b, '24-宽屏探针-电脑.png', { url: BASE + '/probe.html?theme=dark', w: 2218, h: 1139, full: false, wait: 4000 });
-  await shot(b, '03-节点详情.png', { url: BASE + '/?theme=light#/probe', wait: 4000, full: false, js: `document.querySelector('#tb tr[data-id]').click()` });
+  await shot(b, '25-探针连接提示.png', { url: BASE + '/probe.html?theme=dark', wait: 1100, full: false });
+  await shot(b, '03-节点详情.png', { url: BASE + '/probe.html?theme=light', h: 1280, wait: 3500, full: false, js: `document.querySelector('#tb [data-a=info]').click()` });
   await shot(b, '05-转发规则.png', { url: BASE + '/?theme=light#/rules', wait: 3000, js: `document.querySelector('#all')?.click()` });
   await shot(b, '06-新建规则.png', { url: BASE + '/?theme=light#/rules', wait: 2500, full: false, js: `document.querySelector('#add').click(); setTimeout(()=>document.querySelector('details.adv')?.setAttribute('open',''),100)` });
   await shot(b, '07-规则诊断.png', { url: BASE + '/?theme=light#/rules', wait: 2500, full: false, js: `document.querySelector('[data-a=diag]').click()` });
@@ -185,6 +186,12 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   const tapJs = `(() => { const t = document.querySelector('#tb [data-tip]'); const r = t.getBoundingClientRect(); const pt = {bubbles:true,pointerType:'touch',clientX:r.left+10,clientY:r.top+10}; t.dispatchEvent(new PointerEvent('pointerdown', pt)); t.dispatchEvent(new MouseEvent('click', {bubbles:true})); return 1; })()`;
   await shot(b, '22-手机版探针-点击显示悬停.png', { url: BASE + '/probe.html?theme=light', w: 390, h: 844, mobile: true, wait: 4000, full: false, js: tapJs });
   await shot(b, '23-手机版探针-再点关闭悬停.png', { url: null, w: 390, h: 844, mobile: true, full: false, js: `(() => { const t = document.querySelector('#tb [data-tip]'); const r = t.getBoundingClientRect(); t.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true,pointerType:'touch',clientX:r.left+10,clientY:r.top+10})); t.dispatchEvent(new MouseEvent('click', {bubbles:true})); return 1; })()` });
+  // 登录过期：先登录进管理页面，再把浏览器 Cookie 换成无效值，点导航触发接口 401 → 黑屏模糊「已掉线」遮罩
+  await b.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false });
+  await b.send('Page.navigate', { url: BASE + '/?theme=dark#/dashboard' });
+  await sleep(2500);
+  await b.send('Network.setCookie', { name: cookie.slice(0, cookie.indexOf('=')), value: '0'.repeat(64), url: BASE });
+  await shot(b, '26-登录过期-掉线遮罩.png', { wait: 0, full: false, js: `location.hash = '#/rules'`, after: 1800 });
   b.close();
   sims.forEach(s => s.stop());
   cleanup();

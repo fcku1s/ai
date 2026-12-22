@@ -5,7 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
-const S = { me: null, info: { siteName: 'DanKe Relay', publicProbe: false }, page: '', es: null, timers: [], probeView: localGet('probeView') || 'card', probeGroup: 'all' };
+const S = { me: null, info: { siteName: 'DanKe Relay', publicProbe: false }, page: '', es: null, timers: [], probeView: localGet('probeView') || 'card', probeGroup: 'all', connTimer: null, connHide: null, visFn: null };
 // 独立全屏探针页面（/probe.html）：没有侧边栏，从控制台「节点探针」跳转过去
 const FULL = location.pathname === '/probe.html';
 
@@ -32,10 +32,37 @@ async function api(path, method = 'GET', body) {
   let j = null;
   try { j = await r.json(); } catch {}
   if (!r.ok) {
-    if (r.status === 401 && S.me && !path.startsWith('/api/auth')) { S.me = null; route(); }
-    throw new Error(j?.error || '请求失败（HTTP ' + r.status + '）');
+    const err = new Error(j?.error || '请求失败（HTTP ' + r.status + '）');
+    err.status = r.status;
+    // 登录过期：不直接跳走，把当前页面模糊变黑并弹出「已掉线 · 重新登录」
+    if (r.status === 401 && S.me && !path.startsWith('/api/auth')) showExpired();
+    throw err;
   }
   return j;
+}
+
+/* 登录过期遮罩：黑屏 + 模糊盖住管理页面，提示重新登录 */
+function showExpired() {
+  if ($('#exp-ov')) return;
+  if (S.es) { S.es.close(); S.es = null; }
+  clearTimeout(S.connTimer); S.connTimer = null;
+  clearTimeout(S.connHide); S.connHide = null;
+  S.timers.forEach(clearInterval); S.timers = []; // 停掉后台轮询，避免继续报 401
+  const ov = document.createElement('div');
+  ov.id = 'exp-ov';
+  ov.className = 'exp-ov';
+  ov.innerHTML = `<div class="exp-card"><div class="exp-ic">${icon('out')}</div><h3>已掉线</h3><p>登录已过期，请重新登录后继续使用</p><button class="btn pri exp-btn" type="button">重新登录</button></div>`;
+  document.body.append(ov);
+  $('.exp-btn', ov).onclick = relogin;
+  requestAnimationFrame(() => ov.classList.add('show'));
+}
+function hideExpired() { $('#exp-ov')?.remove(); }
+function relogin() {
+  hideExpired();
+  S.me = null;
+  if (FULL) { location.replace('/probe.html'); return; }
+  if (location.hash && location.hash !== '#/login') location.hash = '#/login';
+  else route();
 }
 function rateParts(Bps) {
   let v = (Bps || 0) * 8;
@@ -323,9 +350,12 @@ const TITLES = {
 };
 function cleanup() {
   S.timers.forEach(clearInterval); S.timers = [];
+  clearTimeout(S.connTimer); S.connTimer = null;
+  clearTimeout(S.connHide); S.connHide = null;
   if (S.es) { S.es.close(); S.es = null; }
+  if (S.visFn) { document.removeEventListener('visibilitychange', S.visFn); S.visFn = null; }
   window.onresize = null;
-  $$('.modal-bg, .menu, .ptip').forEach(el => el.remove());
+  $$('.modal-bg, .menu, .ptip, #exp-ov, #cbar').forEach(el => el.remove());
 }
 function layout(page) {
   if (FULL) {
@@ -523,9 +553,45 @@ const ICON_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 const ICON_CHART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="m5 15 4-5 4 3 6-7"/></svg>';
 
+/* 探针页面底部连接状态条：正在连接（第 N/3 次）→ 连接成功 / 连接失败（可点重试） */
+function connBar() {
+  let el = $('#cbar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cbar';
+    el.className = 'conn-bar';
+    el.innerHTML = `<i class="cb-dot"></i><span id="cb-txt"></span><button type="button" id="cb-retry" hidden>重试</button>`;
+    (app || document.body).append(el);
+  }
+  return el;
+}
+function showConn(state, n = 1, onRetry) {
+  const el = connBar();
+  const txt = $('#cb-txt', el), btn = $('#cb-retry', el);
+  el.className = 'conn-bar show ' + state;
+  btn.hidden = state !== 'fail';
+  btn.onclick = onRetry || null;
+  if (state === 'connecting') txt.textContent = `正在连接…（第 ${Math.min(n, 3)}/3 次）`;
+  else if (state === 'ok') txt.textContent = '连接成功';
+  else if (state === 'fail') txt.textContent = '连接失败，请检查网络';
+  clearTimeout(S.connHide); S.connHide = null;
+  if (state === 'ok') S.connHide = setTimeout(() => el.classList.remove('show'), 2000);
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
 PAGES.probe = async view => {
   const admin = S.me?.role === 'admin';
-  let snap = await api('/api/probe');
+  // 打开探针时底部先显示「正在连接…（第 N/3 次）」，连不上最多试 3 次
+  let snap = null;
+  for (let i = 1; !snap; i++) {
+    showConn('connecting', i);
+    try { snap = await api('/api/probe'); }
+    catch (e) {
+      if (e.status === 401) return; // 登录过期：遮罩已弹出
+      if (i >= 3) { showConn('fail', 3, () => route()); throw e; }
+      await sleep(1200);
+    }
+  }
   const groupsOf = s => { const m = new Map(); for (const n of s.nodes) if (!m.has(n.groupId)) m.set(n.groupId, n.group); return [...m]; };
   let groups = groupsOf(snap);
   if (S.probeGroup !== 'all' && !groups.some(([id]) => id === S.probeGroup)) S.probeGroup = 'all';
@@ -691,20 +757,62 @@ PAGES.probe = async view => {
   tabs(); render(true);
 
   // 实时推送；节点掉线 / 恢复时弹出提醒
-  const es = new EventSource('/api/probe/stream');
-  S.es = es;
-  es.addEventListener('snap', ev => {
-    snap = JSON.parse(ev.data);
-    for (const n of snap.nodes) {
-      const was = prevOnline.get(n.id);
-      if (was === true && !n.online) toast(`⚠ ${n.name} 掉线了`, 'err');
-      if (was === false && n.online) toast(`${n.name} 已恢复在线`);
-      prevOnline.set(n.id, n.online);
+  // 长时间没打开 / 断线后重连：底部提示「正在连接…（第 N/3 次）」，最多试 3 次，连上后提示「连接成功」
+  let es = null, esTry = 0, esStopped = false;
+  const closeEs = () => { if (S.es) { S.es.close(); S.es = null; } es = null; };
+  const retryConnect = () => {
+    if (esStopped || !view.isConnected || $('#exp-ov')) return;
+    if (esTry >= 3) { showConn('fail', 3, () => { esTry = 0; connectProbe(); }); return; }
+    esTry++;
+    showConn('connecting', esTry);
+    clearTimeout(S.connTimer);
+    S.connTimer = setTimeout(connectProbe, 1500);
+  };
+  async function connectProbe() {
+    if (esStopped || !view.isConnected || $('#exp-ov')) return;
+    closeEs();
+    // 先确认登录是否过期：过期直接弹出黑屏模糊的「已掉线」遮罩
+    try {
+      const r = await fetch(S.me ? '/api/me' : '/api/probe', { headers: { 'x-dk': '1' }, credentials: 'same-origin' });
+      if (r.status === 401) { showExpired(); return; }
+    } catch { /* 网络断开：下面继续重试 */ }
+    if (esStopped || !view.isConnected || $('#exp-ov')) return;
+    es = new EventSource('/api/probe/stream');
+    S.es = es;
+    es.onopen = () => { esTry = 0; showConn('ok'); };
+    es.onerror = () => {
+      if (S.es !== es) return;
+      closeEs();
+      retryConnect();
+    };
+    es.addEventListener('snap', ev => {
+      snap = JSON.parse(ev.data);
+      for (const n of snap.nodes) {
+        const was = prevOnline.get(n.id);
+        if (was === true && !n.online) toast(`⚠ ${n.name} 掉线了`, 'err');
+        if (was === false && n.online) toast(`${n.name} 已恢复在线`);
+        prevOnline.set(n.id, n.online);
+      }
+      const g2 = groupsOf(snap);
+      if (JSON.stringify(g2) !== JSON.stringify(groups)) { groups = g2; tabs(); }
+      render(false);
+    });
+  }
+  // 标签页长时间在后台后切回来：检查登录是否过期；推送断了就重新连接
+  let hiddenAt = 0;
+  const onVis = () => {
+    if (!view.isConnected) { document.removeEventListener('visibilitychange', onVis); return; }
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 60e3 && S.me) {
+      fetch('/api/me', { headers: { 'x-dk': '1' }, credentials: 'same-origin' })
+        .then(r => { if (r.status === 401) showExpired(); }).catch(() => {});
     }
-    const g2 = groupsOf(snap);
-    if (JSON.stringify(g2) !== JSON.stringify(groups)) { groups = g2; tabs(); }
-    render(false);
-  });
+    hiddenAt = 0;
+    if (!S.es && !S.connTimer && !esStopped && !$('#exp-ov')) { esTry = 0; connectProbe(); }
+  };
+  S.visFn = onVis;
+  document.addEventListener('visibilitychange', onVis);
+  connectProbe();
 };
 
 async function nodeDetail(id, initRange = 'live') {
@@ -720,7 +828,8 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>在线时长</span><b>${n.online ? fmtDur(n.uptime) : '离线，最后在线 ' + ago(n.lastSeen)}</b></div>
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
-      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>`;
+      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>
+      <div><span>IP 更换次数</span><b>${n.ipChanges || 0} 次${n.ipChangedAt ? ' · 最近 ' + ago(n.ipChangedAt) : ''}</b></div>`;
   const m = modal({
     title: n.name, wide: true, foot: false,
     body: `<div style="display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap">${flagHtml(n.regionCode)}<span class="pill ${{ ok: 'ok', warn: 'warn', bad: 'bad' }[nodeState(n)]}"><span class="dot ${nodeState(n)}"></span>${esc(stateText(n))}</span><span class="pill ${n.type === 'entry' ? 'pri' : 'vio'}">${esc(n.group)} · ${n.type === 'entry' ? '入口' : '出口'}</span>${n.region ? `<span class="pill">${esc(n.region)}</span>` : ''}<span class="sp" style="flex:1"></span><div class="seg" id="rg">${[['live', '实时'], ['1h', '1 小时'], ['24h', '24 小时']].map(([k, t]) => `<button data-r="${k}" class="${k === range ? 'on' : ''}">${t}</button>`).join('')}</div></div>

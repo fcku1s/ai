@@ -523,3 +523,26 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   .pfull .ny-ops button{width:30px;height:28px}
   .pfull .ny-bar{height:28px}
 }
+
+/* 探针页面底部连接状态条：正在连接…（第 N/3 次）/ 连接成功 / 连接失败 */
+.conn-bar{position:fixed;left:50%;bottom:26px;z-index:90;display:flex;align-items:center;gap:9px;height:40px;padding:0 16px;border-radius:99px;background:rgba(20,20,24,.94);color:#f2f2f5;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 34px rgba(0,0,0,.35);font:13.5px Arial,"Microsoft YaHei","微软雅黑",sans-serif;transform:translate(-50%,18px);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;white-space:nowrap}
+.conn-bar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.conn-bar .cb-dot{width:9px;height:9px;border-radius:50%;background:#f5a524;flex:none;animation:cbPulse 1s infinite}
+.conn-bar.ok .cb-dot{background:#2ecc71;animation:none}
+.conn-bar.fail .cb-dot{background:#ff4d4f;animation:none}
+@keyframes cbPulse{50%{opacity:.25}}
+.conn-bar #cb-retry{height:26px;padding:0 12px;border-radius:99px;border:0;background:#d97757;color:#fff;font:13px Arial,"Microsoft YaHei","微软雅黑",sans-serif;cursor:pointer}
+.conn-bar #cb-retry[hidden]{display:none}
+@media (max-width:860px){
+  .conn-bar{bottom:calc(18px + env(safe-area-inset-bottom,0px));height:38px;font-size:13px;padding:0 14px}
+}
+
+/* 登录过期：黑屏 + 模糊盖住管理页面，提示重新登录 */
+.exp-ov{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(4,6,10,.74);-webkit-backdrop-filter:blur(14px) saturate(.6);backdrop-filter:blur(14px) saturate(.6);opacity:0;transition:opacity .2s}
+.exp-ov.show{opacity:1}
+.exp-card{width:100%;max-width:340px;text-align:center;padding:30px 24px 26px;border-radius:18px;background:rgba(24,24,28,.94);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 70px rgba(0,0,0,.5);color:#ececee;font-family:Arial,"Microsoft YaHei","微软雅黑",sans-serif}
+.exp-ic{width:52px;height:52px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:rgba(255,77,79,.14);color:#ff6b6d}
+.exp-ic svg{width:24px;height:24px}
+.exp-card h3{margin:0 0 6px;font-size:19px;font-weight:700;letter-spacing:.5px}
+.exp-card p{margin:0 0 20px;font-size:13px;color:#a9a9b3}
+.exp-card .exp-btn{width:100%;height:42px;font-size:14.5px;border-radius:12px}

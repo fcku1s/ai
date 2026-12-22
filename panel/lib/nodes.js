@@ -202,6 +202,17 @@ async function agentSync(req, res) {
   const pick = (list, fam) => (Array.isArray(list) ? list : []).map(String).find(x => net.isIP(x) === fam && !isPrivateIp(x)) || '';
   L.ip4 = net.isIPv4(reqIp) ? reqIp : pick(b.ips?.v4, 4);
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
+  // IP 更换次数：记录上一次的 IPv4 / IPv6，任一变化（首次记录不算）次数 +1
+  const seen = node.ipSeen || (node.ipSeen = {});
+  let ipMoved = false;
+  if (L.ip4 && seen.v4 && L.ip4 !== seen.v4) ipMoved = true;
+  if (L.ip6 && seen.v6 && L.ip6 !== seen.v6) ipMoved = true;
+  if (ipMoved) { node.ipChanges = (node.ipChanges || 0) + 1; node.ipChangedAt = now; }
+  if ((L.ip4 && L.ip4 !== seen.v4) || (L.ip6 && L.ip6 !== seen.v6)) {
+    if (L.ip4) seen.v4 = L.ip4;
+    if (L.ip6) seen.v6 = L.ip6;
+    store.save();
+  }
   // 地区自动识别：管理员手动设置过的地区不覆盖
   if (!node.regionLock) geo.refreshRegion(node, L.ip4 || L.ip6, () => store.save());
   if (L.ip6) geo.refreshRegion6(node, L.ip6, () => store.save());
@@ -292,6 +303,8 @@ function probeNodes(viewer, withHist) {
       cores: m.cores, cpuModel: m.cpuModel, os: m.os, arch: m.arch, kernel: m.kernel, version: n.version, lastSeen: L?.lastSeen || null,
     };
     if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; item.uninstall = !!n.uninstall; }
+    item.ipChanges = n.ipChanges || 0;
+    item.ipChangedAt = n.ipChangedAt || null;
     item.has6 = !!L?.ip6;
     item.regionCode6 = L?.ip6 ? (n.regionCode6 || '') : '';
     // 掉线信息：离线起始时间、最近 1 小时掉线次数、近 60 分钟每 2 分钟的在线率
