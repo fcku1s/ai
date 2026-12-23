@@ -112,7 +112,7 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin12345x' });
 
   console.log('写入演示数据…');
-  await api('PUT', '/api/admin/settings', { siteName: 'DanKe Relay', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000 });
+  await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000 });
   const ugVip = (await api('POST', '/api/admin/user-groups', { name: 'VIP', note: '高级套餐用户' }), (await api('GET', '/api/admin/user-groups')).groups[0]);
   await api('POST', '/api/admin/user-groups', { name: '普通', note: '' });
   const G = {};
@@ -170,6 +170,7 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await shot(b, '25-探针连接提示.png', { url: BASE + '/probe.html?theme=dark', wait: 1100, full: false });
   await shot(b, '03-节点详情.png', { url: BASE + '/probe.html?theme=light', h: 1280, wait: 3500, full: false, js: `document.querySelector('#tb [data-a=info]').click()` });
   await shot(b, '05-转发规则.png', { url: BASE + '/?theme=light#/rules', wait: 3000, js: `document.querySelector('#all')?.click()` });
+  await shot(b, '27-转发规则-深色.png', { url: BASE + '/?theme=dark#/rules', wait: 3000 });
   await shot(b, '06-新建规则.png', { url: BASE + '/?theme=light#/rules', wait: 2500, full: false, js: `document.querySelector('#add').click(); setTimeout(()=>document.querySelector('details.adv')?.setAttribute('open',''),100)` });
   await shot(b, '07-规则诊断.png', { url: BASE + '/?theme=light#/rules', wait: 2500, full: false, js: `document.querySelector('[data-a=diag]').click()` });
   await shot(b, '09-设备组.png', { url: BASE + '/?theme=light#/groups', wait: 2500, full: false });

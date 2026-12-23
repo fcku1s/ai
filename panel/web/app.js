@@ -5,7 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
-const S = { me: null, info: { siteName: 'DanKe Relay', publicProbe: false }, page: '', es: null, timers: [], probeView: localGet('probeView') || 'card', probeGroup: 'all', connTimer: null, connHide: null, visFn: null };
+const S = { me: null, info: { siteName: 'Danke', publicProbe: false }, page: '', es: null, timers: [], probeView: localGet('probeView') || 'card', probeGroup: 'all', connTimer: null, connHide: null, visFn: null };
 // 独立全屏探针页面（/probe.html）：没有侧边栏，从控制台「节点探针」跳转过去
 const FULL = location.pathname === '/probe.html';
 
@@ -15,10 +15,10 @@ function localSet(k, v) { try { localStorage.setItem('dk_' + k, v); } catch {} }
 /* 主题：默认跟随系统，可手动切换 */
 const qs = new URLSearchParams(location.search);
 function applyTheme(t) { document.documentElement.dataset.theme = t; }
-applyTheme(qs.get('theme') || localGet('theme') || 'dark'); // 默认深色（与 nyanpass 一致），可在右上角切换
+applyTheme(qs.get('theme') || localGet('theme_v2') || 'dark'); // 默认深色（Danke 面板主题），可在右上角切换
 function toggleTheme() {
   const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  applyTheme(t); localSet('theme', t);
+  applyTheme(t); localSet('theme_v2', t);
   window.onresize?.();
   $$('.theme-btn').forEach(b => b.innerHTML = icon(t === 'dark' ? 'sun' : 'moon'));
 }
@@ -377,7 +377,7 @@ function layout(page) {
     `<div class="nav-sec">监控</div><a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}节点探针</a>`;
   const [title, desc] = TITLES[page] || ['', ''];
   app.innerHTML = `<div class="shell" id="shell"><aside class="side">
-      <div class="brand"><div class="logo"><svg viewBox="0 0 24 24">${I.logo}</svg></div><div>${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
+      <div class="brand"><img class="logo" src="/logo.png" alt=""><div class="bname">${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
       <nav class="nav">${nav}</nav>
       <div class="side-foot">${S.me ? `<div class="avatar">${esc(S.me.username[0].toUpperCase())}</div><div class="who"><b>${esc(S.me.username)}</b><span class="muted" style="font-size:12px">${isAdmin ? '管理员' : '用户'}</span></div>
         <button class="btn ghost icon-btn" id="logout" title="退出登录">${icon('out')}</button>` : `<a class="btn pri" style="width:100%" href="#/login">登录</a>`}</div>
@@ -416,7 +416,7 @@ window.addEventListener('hashchange', route);
 function renderLogin() {
   document.title = `登录 · ${S.info.siteName}`;
   // 登录页与原版一致：顶部一条栏（站点名 + 主题切换），下面一张卡片（标题、用户名、密码、登录按钮）
-  app.innerHTML = `<div class="lg"><div class="lg-top"><b>${esc(S.info.siteName)}</b><button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div>
+  app.innerHTML = `<div class="lg"><div class="lg-top"><b class="lg-brand"><img src="/logo.png" alt=""><span>${esc(S.info.siteName)}</span></b><button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div>
     <div class="lg-card"><h2>登录</h2>
       <form id="lf" autocomplete="on">
         <div id="step1">${field('用户名', inp('username', '', 'autocomplete="username" required maxlength="64"'))}

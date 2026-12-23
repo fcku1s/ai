@@ -7,7 +7,7 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const FILE = path.join(DATA_DIR, 'db.json');
 
 const DEFAULT_SETTINGS = {
-  siteName: 'DanKe Relay',
+  siteName: 'Danke',
   publicProbe: false,       // 未登录也可查看探针（不显示 IP）
   autoUpdateAgents: true,   // 面板升级后节点自动更新
   defaultPortMin: 10000,
@@ -43,6 +43,7 @@ function load() {
   for (const k of Object.keys(base)) if (db[k] === undefined) db[k] = base[k];
   db.meta.seq = db.meta.seq || {};
   db.settings = { ...DEFAULT_SETTINGS, ...db.settings };
+  if (db.settings.siteName === 'DanKe Relay') db.settings.siteName = 'Danke'; // 旧默认站名统一改为 Danke
   return db;
 }
 
