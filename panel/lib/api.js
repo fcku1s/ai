@@ -165,7 +165,7 @@ function userInput(b, existing) {
 }
 
 /* ---------- 统计 ---------- */
-function trafficSeries(userId, days = 14) {
+function trafficSeries(userId, days = 30) {
   const out = [];
   for (let i = days - 1; i >= 0; i--) {
     const k = U.dayKey(Date.now() - i * 86400e3);
@@ -173,6 +173,26 @@ function trafficSeries(userId, days = 14) {
     out.push({ day: k.slice(5), bytes: day ? (userId ? day.users[userId] || 0 : day.total) : 0 });
   }
   return out;
+}
+
+// 节点 24 小时在线情况：每 30 分钟一格，共 48 格；无数据为 -1，有数据为在线率 0~1
+function nodeOnline24(nodes) {
+  const now = Date.now();
+  const slotMs = 30 * 60e3, slots = 48;
+  const end = Math.ceil(now / slotMs) * slotMs;
+  const start = end - slots * slotMs;
+  return nodes.map(n => {
+    const mins = core.nodeMinutes(n.id) || [];
+    const buckets = [];
+    for (let i = 0; i < slots; i++) {
+      const from = start + i * slotMs, to = from + slotMs;
+      const pts = mins.filter(x => x.t >= from && x.t < to);
+      let v = pts.length ? pts.reduce((s, x) => s + (x.on ?? 1), 0) / pts.length : -1;
+      if (i === slots - 1 && core.isOnline(n.id)) v = 1;
+      buckets.push(v < 0 ? -1 : Math.round(v * 100) / 100);
+    }
+    return { id: n.id, name: n.name, group: db().deviceGroups[n.groupId]?.name || '', online: core.isOnline(n.id), buckets };
+  }).sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN'));
 }
 
 /* =================================================================== */
@@ -296,7 +316,7 @@ route('GET', '/api/dashboard', 'user', ctx => {
     me: userView(ctx.user),
     today: admin ? today.total : today.users[ctx.user.id] || 0,
     yesterday: admin ? yest.total : yest.users[ctx.user.id] || 0,
-    series: trafficSeries(admin ? null : ctx.user.id),
+    series: trafficSeries(admin ? null : ctx.user.id, 30),
   };
   if (admin) {
     const nodes = Object.values(d.nodes);
@@ -305,6 +325,14 @@ route('GET', '/api/dashboard', 'user', ctx => {
       nodes: nodes.length, online: nodes.filter(n => core.isOnline(n.id)).length,
       groups: Object.keys(d.deviceGroups).length,
     };
+    let ipChanges = 0, subCount = 0, subTotalMs = 0;
+    for (const n of nodes) {
+      ipChanges += n.ipChanges || 0;
+      subCount += n.subCount || 0;
+      subTotalMs += n.subTotalMs || 0;
+    }
+    out.nodeStats = { ipChanges, subCount, avgSubMs: subCount ? Math.round(subTotalMs / subCount) : 0 };
+    out.nodeOnline = nodeOnline24(nodes);
     out.topUsers = Object.entries(today.users).sort((a, b) => b[1] - a[1]).slice(0, 6)
       .map(([id, bytes]) => ({ id, username: d.users[id]?.username || '已删除', bytes }));
     out.audit = d.audit.slice(0, 8);

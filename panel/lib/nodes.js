@@ -380,7 +380,34 @@ function tick() {
   }
   totalHist.push({ t, up, down });
   if (totalHist.length > HIST_POINTS) totalHist.shift();
+  trackSubstitutions();
   pushSnap();
+}
+
+// 补机统计：同地区有新节点上线替换离线节点时，记录一次补机次数和补机时长
+function trackSubstitutions() {
+  const db = store.db;
+  const onlineByRegion = new Map();
+  for (const x of Object.values(db.nodes)) {
+    if (!x.regionCode || !isOnline(x.id)) continue;
+    const arr = onlineByRegion.get(x.regionCode) || [];
+    arr.push(x);
+    onlineByRegion.set(x.regionCode, arr);
+  }
+  for (const n of Object.values(db.nodes)) {
+    if (isOnline(n.id) || !n.regionCode) continue;
+    const offSince = live.get(n.id)?.lastSeen;
+    if (!offSince) continue;
+    const sub = (onlineByRegion.get(n.regionCode) || []).find(x => x.id !== n.id && (x.createdAt || 0) > offSince);
+    if (!sub) continue;
+    const key = `${offSince}:${sub.id}`;
+    if (n.subEpisode === key) continue;
+    n.subEpisode = key;
+    n.subCount = (n.subCount || 0) + 1;
+    n.subTotalMs = (n.subTotalMs || 0) + Math.max(0, (sub.createdAt || Date.now()) - offSince);
+    n.subLastAt = Date.now();
+    store.save();
+  }
 }
 
 // 向所有探针页面连接推送一次快照

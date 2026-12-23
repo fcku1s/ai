@@ -894,21 +894,40 @@ PAGES.dashboard = async view => {
   const quota = me.quotaGB > 0 ? Math.min(100, (me.usedBytes / (me.quotaGB * 1073741824)) * 100) : 0;
   const siteHtml = s => [['用户', s.users], ['规则', s.rules], ['设备组', s.groups], ['在线节点', `${s.online} / ${s.nodes}`]].map(([k, v]) => `<div class="hs"><span>${k}</span><b>${v}</b></div>`).join('');
   const topHtml = list => list.length ? list.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : '<div class="muted">暂无</div>';
-  view.innerHTML = `<div class="grid g4">
-    <div class="card stat"><span>今日流量${admin ? '（全站）' : ''}</span><b id="t-today">${fmtBytes(d.today)}</b><div class="ic">${icon('probe')}</div><div class="muted" style="font-size:12px">昨日 <span id="t-yest">${fmtBytes(d.yesterday)}</span></div></div>
-    <div class="card stat"><span>已用流量</span><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="ic">${icon('box')}</div><div class="progress"><i style="width:${quota}%"></i></div><div class="muted" style="font-size:12px;margin-top:6px">额度 ${me.quotaGB > 0 ? me.quotaGB + ' GB' : '不限'}</div></div>
-    <div class="card stat"><span>转发规则</span><b>${me.ruleCount}<span class="muted" style="font-size:15px"> / ${me.maxRules || '∞'}</span></b><div class="ic">${icon('rules')}</div><div class="muted" style="font-size:12px">限速 ${me.speedMbps ? me.speedMbps + ' Mbps' : '不限'}</div></div>
-    <div class="card stat"><span>到期时间</span><b style="font-size:22px;line-height:1.75">${fmtDate(me.expireAt)}</b><div class="ic">${icon('me')}</div><div style="font-size:12px" class="${me.state === '正常' ? 'ok-c' : 'bad-c'}">${esc(me.state)}</div></div></div>
-    <div class="grid ${admin ? 'g2' : ''}" style="margin-top:16px;${admin ? 'grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)' : ''}">
-      <div class="card"><h3>近 14 天流量</h3><div class="big-chart" id="bars" style="height:240px"><canvas></canvas></div></div>
-      ${admin ? `<div class="card"><h3>站点概况</h3>
+  const onlineHtml = list => list.length ? list.map(n => {
+    const known = (n.buckets || []).filter(v => v >= 0);
+    const pct = known.length ? Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 100) : null;
+    return `<div class="on-row">
+      <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span><span class="on-title">${esc(n.name)}</span><span class="on-grp">${esc(n.group || '')}</span></div>
+      <div class="on-bar">${(n.buckets || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
+      <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
+    </div>`;
+  }).join('') : '<div class="muted">暂无节点</div>';
+  const stats = admin ? (d.nodeStats || {}) : {};
+  view.innerHTML = `<div class="dash">
+    <div class="dash-stats ${admin ? 'six' : 'three'}">
+      <div class="dstat"><div class="dstat-top"><span>今日流量${admin ? '（全站）' : ''}</span><span class="dstat-ic">${icon('probe')}</span></div><b id="t-today">${fmtBytes(d.today)}</b><div class="dstat-sub">今日 00:00 至今</div></div>
+      <div class="dstat"><div class="dstat-top"><span>昨日流量${admin ? '（全站）' : ''}</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-yest">${fmtBytes(d.yesterday)}</b><div class="dstat-sub">昨日全天</div></div>
+      <div class="dstat"><div class="dstat-top"><span>已用流量</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="progress"><i id="t-quota" style="width:${quota}%"></i></div><div class="dstat-sub">额度 ${me.quotaGB > 0 ? me.quotaGB + ' GB' : '不限'}</div></div>
+      ${admin ? `<div class="dstat"><div class="dstat-top"><span>IP 更换次数</span><span class="dstat-ic">${icon('nodes')}</span></div><b id="t-ipchg">${stats.ipChanges || 0}</b><div class="dstat-sub">节点出口 IP 变动次数</div></div>
+      <div class="dstat"><div class="dstat-top"><span>补机次数</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-subcnt">${stats.subCount || 0}</b><div class="dstat-sub">同地区新节点替换旧节点</div></div>
+      <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b><div class="dstat-sub">从离线到补机上线</div></div>` : ''}
+    </div>
+    ${admin ? `<div class="card dash-card" style="margin-top:16px">
+      <div class="dash-h"><h3>节点 24 小时在线情况</h3><span class="muted">每格 30 分钟 · 绿色为在线</span></div>
+      <div class="on-list" id="t-online">${onlineHtml(d.nodeOnline || [])}</div>
+    </div>` : ''}
+    <div class="dash-grid" style="margin-top:16px">
+      <div class="card dash-card"><div class="dash-h"><h3>近 30 天流量</h3><span class="muted">${admin ? '全站每日流量' : '账户每日流量'}</span></div><div class="big-chart" id="bars" style="height:260px"><canvas></canvas></div></div>
+      ${admin ? `<div class="card dash-card"><div class="dash-h"><h3>站点概况</h3></div>
         <div class="grid g2" style="gap:10px" id="t-site">${siteHtml(d.site)}</div>
         <h3 style="margin-top:18px">今日流量排行</h3><div id="t-top">${topHtml(d.topUsers)}</div></div>` : ''}
     </div>
-    ${admin ? `<div class="card" style="margin-top:16px"><h3>最近操作</h3>${d.audit.map(a => `<div class="list-row"><span class="muted num" style="width:120px">${fmtTime(a.t)}</span><b style="width:90px">${esc(a.user || '系统')}</b><span style="flex:1">${esc(a.action)} <span class="muted">${esc(a.detail)}</span></span></div>`).join('') || '<div class="muted">暂无</div>'}</div>` : ''}`;
+  </div>`;
   let lastSeries = d.series, lastKey = JSON.stringify(d.series);
   const drawBars = s => {
     const cv = $('#bars canvas');
+    if (!cv) return;
     const { ctx, w, h } = setupCanvas(cv);
     const max = niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1);
     const L = 70, B = 24, T = 8, cw = w - L - 6, ch = h - B - T, bw = cw / s.length;
@@ -920,11 +939,11 @@ PAGES.dashboard = async view => {
       if (i < 4) { ctx.fillStyle = axisC; ctx.textAlign = 'right'; ctx.fillText(fmtBytes(max * (1 - i / 4)), L - 10, y); }
     }
     s.forEach((x, i) => {
-      const bh = (x.bytes / max) * ch, bx = L + i * bw + bw * 0.24, ww = bw * 0.52, by = T + ch - bh;
+      const bh = (x.bytes / max) * ch, bx = L + i * bw + bw * 0.22, ww = bw * 0.56, by = T + ch - bh;
       ctx.fillStyle = i === s.length - 1 ? pri : pri + '66';
-      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, ww, Math.max(bh, 1), [5, 5, 0, 0]) : ctx.rect(bx, by, ww, bh); ctx.fill();
+      ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, ww, Math.max(bh, 1), [4, 4, 0, 0]) : ctx.rect(bx, by, ww, bh); ctx.fill();
       ctx.fillStyle = axisC; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      if (bw > 26 || i % 2 === 0) ctx.fillText(x.day, bx + ww / 2, T + ch + 8);
+      if (bw > 24 || i % 5 === 0 || i === s.length - 1) ctx.fillText(x.day, bx + ww / 2, T + ch + 8);
       ctx.textBaseline = 'middle';
     });
   };
@@ -939,8 +958,17 @@ PAGES.dashboard = async view => {
     $('#t-today').textContent = fmtBytes(x.today);
     $('#t-yest').textContent = fmtBytes(x.yesterday);
     $('#t-used').textContent = fmtBytes(x.me.usedBytes);
+    const q = x.me.quotaGB > 0 ? Math.min(100, (x.me.usedBytes / (x.me.quotaGB * 1073741824)) * 100) : 0;
+    const qi = $('#t-quota'); if (qi) qi.style.width = q + '%';
+    if (x.nodeStats) {
+      const s = x.nodeStats;
+      if ($('#t-ipchg')) $('#t-ipchg').textContent = s.ipChanges || 0;
+      if ($('#t-subcnt')) $('#t-subcnt').textContent = s.subCount || 0;
+      if ($('#t-subavg')) $('#t-subavg').textContent = s.avgSubMs ? fmtDur(s.avgSubMs / 1000) : '—';
+    }
     if (x.site) $('#t-site').innerHTML = siteHtml(x.site);
     if (x.topUsers) $('#t-top').innerHTML = topHtml(x.topUsers);
+    if (x.nodeOnline && $('#t-online')) $('#t-online').innerHTML = onlineHtml(x.nodeOnline);
     const key = JSON.stringify(x.series);
     if (key !== lastKey) { lastKey = key; lastSeries = x.series; drawBars(x.series); }
   };
@@ -979,7 +1007,7 @@ PAGES.rules = async view => {
       ${list.map(r => `<tr data-id="${esc(r.id)}"><td><input type="checkbox" data-ck ${sel_.has(r.id) ? 'checked' : ''}></td>
         <td><div class="t1">${esc(r.name)}</div><div class="t2">#${esc(r.id)} · ${esc(r.protocol.toUpperCase())}</div></td>
         ${showAll ? `<td>${esc(r.username)}</td>` : ''}
-        <td><div class="t1"><span class="entry-copy" data-copy="${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}" title="点击复制 ${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}">${esc(r.entryName)}<span class="entry-port">:${esc(r.listenPort)}</span></span></div><div class="t2">倍率 ${(r.entryMultiplier + (r.exitGroupId ? r.exitMultiplier : 0)).toFixed(2).replace(/\.?0+$/, '')}x</div></td>
+        <td><div class="t1"><span class="entry-copy" data-copy="${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}" title="点击复制 ${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}">${esc(r.connectHost || r.entryName)}<span class="entry-port">:${esc(r.listenPort)}</span></span></div><div class="t2">${r.connectHost ? esc(r.entryName) + ' · ' : ''}倍率 ${(r.entryMultiplier + (r.exitGroupId ? r.exitMultiplier : 0)).toFixed(2).replace(/\.?0+$/, '')}x</div></td>
         <td class="mono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.targets.join('\n'))}">${esc(r.targets[0])}${r.targets.length > 1 ? ` <span class="muted">+${r.targets.length - 1}</span>` : ''}</td>
         <td><div class="num">${fmtBytes(r.trafficBytes)}</div><div class="t2">今日 ${fmtBytes(r.todayBytes)}</div></td>
         <td>${st(r.status)}</td>
