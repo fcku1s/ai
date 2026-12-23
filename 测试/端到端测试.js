@@ -164,6 +164,8 @@ async function waitFor(fn, ms = 20000) {
   ok(e instanceof Error && /18000-19999/.test(e.message), '普通用户不能使用范围外端口');
   const aliceProbe = await alice.req('GET', '/api/probe');
   ok(aliceProbe.nodes.every(n => n.ip === undefined && n.ip4 === undefined && n.ip6 === undefined), '普通用户探针接口不返回任何 IP');
+  const aliceDash = await alice.req('GET', '/api/dashboard');
+  ok(Array.isArray(aliceDash.nodeOnline) && aliceDash.nodeOnline.some(n => n.group === '测试入口'), '普通用户总览返回有权限设备组的 24 小时在线数据');
   const ar = (await alice.req('POST', '/api/rules', { name: '打内网', entryGroupId: entryG.id, listenPort: 18950, targets: [`127.0.0.1:${ECHO_PORT}`], allowPrivate: true })).rule;
   ok(ar.allowPrivate === false, '普通用户无法开启「允许内网」');
   await sleep(4500);

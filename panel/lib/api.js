@@ -333,11 +333,16 @@ route('GET', '/api/dashboard', 'user', ctx => {
       subTotalMs += n.subTotalMs || 0;
     }
     out.nodeStats = { ipChanges, subCount, avgSubMs: subCount ? Math.round(subTotalMs / subCount) : 0 };
-    out.nodeOnline = nodeOnline24(nodes);
     out.topUsers = Object.entries(today.users).sort((a, b) => b[1] - a[1]).slice(0, 6)
       .map(([id, bytes]) => ({ id, username: d.users[id]?.username || '已删除', bytes }));
     out.audit = d.audit.slice(0, 8);
   }
+  // 24 小时在线情况：管理员看全部节点；普通用户只看自己有权限且未在探针隐藏的设备组
+  const onlineNodes = admin ? Object.values(d.nodes) : Object.values(d.nodes).filter(n => {
+    const g = d.deviceGroups[n.groupId];
+    return g && !g.hideInProbe && canUseGroup(ctx.user, g);
+  });
+  out.nodeOnline = nodeOnline24(onlineNodes);
   return out;
 });
 

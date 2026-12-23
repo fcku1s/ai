@@ -805,3 +805,30 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 :root[data-theme=light] .pfull .ny-tbl td{border-bottom-color:#e3e3e3}
 .pfull .ny-bar b{font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif!important;font-weight:600!important;font-size:13px;letter-spacing:-.1px;text-shadow:none!important}
 :root[data-theme=light] .pfull .ny-bar b{color:#1f1f1f}
+
+/* 登录页：纯黑高级风格，桌面端放大 */
+.lg{background:#000!important;color:#f5f5f5;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+.lg-top{background:#000!important;border-bottom:1px solid rgba(255,255,255,.08)!important;padding:18px 32px!important}
+.lg-top b.lg-brand{color:#fff!important;font-size:22px!important;gap:11px}
+.lg-brand img{width:32px;height:32px;border-radius:9px}
+.lg-top .btn.ghost{color:#a8a8a8!important}
+.lg-top .btn.ghost:hover{color:#fff!important;background:rgba(255,255,255,.08)!important}
+.lg-card{width:min(480px,calc(100% - 48px));max-width:480px!important;margin:auto!important;padding:44px 42px 38px!important;background:#0b0b0b!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:20px!important;box-shadow:0 32px 90px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.03)!important}
+.lg-card h2{font:600 26px/1.2 "Tiempos Headline","Copernicus","Charter","Iowan Old Style","Cambria","Georgia","Songti SC",serif!important;color:#fff!important;border-bottom:0!important;margin:0 0 26px!important;padding:0!important;letter-spacing:-.4px}
+.lg .field{margin-bottom:18px}
+.lg .field label{color:#9a9a9a!important;font-size:13px!important;font-weight:500!important;margin-bottom:8px}
+.lg .inp{height:48px!important;background:#151515!important;border:1px solid #2a2a2a!important;border-radius:12px!important;color:#fff!important;padding:0 14px!important;font-size:15px!important;box-shadow:none!important}
+.lg .inp::placeholder{color:#666666}
+.lg .inp:focus{border-color:#777777!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}
+.lg .btn.pri,.lg .lg-btn.btn.pri{background:#ffffff!important;border-color:#ffffff!important;color:#000000!important;height:48px!important;border-radius:12px!important;font-size:15px!important;font-weight:600!important;box-shadow:none!important}
+.lg .btn.pri:hover{background:#e8e8e8!important;border-color:#e8e8e8!important;color:#000000!important}
+.lg .btn.ghost.lg-btn{color:#a8a8a8!important;height:44px!important;border-radius:12px!important;margin-top:6px}
+.lg .btn.ghost.lg-btn:hover{background:rgba(255,255,255,.06)!important;color:#ffffff!important}
+.lg .hint{color:#777777!important}
+@media (max-width:860px){
+  .lg-top{padding:14px 16px!important}
+  .lg-top b.lg-brand{font-size:19px!important}
+  .lg-card{width:calc(100% - 32px)!important;max-width:360px!important;padding:30px 24px 26px!important;border-radius:18px!important}
+  .lg-card h2{font-size:23px!important;margin-bottom:20px!important}
+  .lg .inp{height:46px!important}
+}

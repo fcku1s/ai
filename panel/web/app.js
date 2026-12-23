@@ -337,14 +337,14 @@ function tweenRate(el, to) {
 
 /* ---------------- 布局与路由 ---------------- */
 const NAV = [
-  ['', [['dashboard', '总览', 'dash'], ['rules', '转发规则', 'rules'], ['me', '个人中心', 'me'], ['probe', '节点探针', 'probe']]],
+  ['', [['dashboard', '总览', 'dash'], ['rules', '转发规则', 'rules'], ['me', '个人中心', 'me'], ['probe', '探针', 'probe']]],
   ['管理', [['groups', '设备组', 'groups'], ['nodes', '节点', 'nodes'], ['users', '用户', 'users'], ['user-groups', '用户组', 'ug'], ['plans', '套餐与兑换码', 'plan'], ['settings', '系统设置', 'set'], ['audit', '审计日志', 'audit']], true],
 ];
 // 管理权限页面（侧边栏只显示「用户」，其余页面仍可直接通过 #/ 地址访问，权限判断用这个集合）
 const ADMIN_PAGES = new Set(['groups', 'nodes', 'users', 'user-groups', 'plans', 'settings', 'audit']);
 const PAGES = {};
 const TITLES = {
-  probe: ['节点探针', ''], dashboard: ['总览', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
+  probe: ['探针', ''], dashboard: ['总览', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
   groups: ['设备组', '入口 / 出口节点分组与对接'], nodes: ['节点', '已接入的服务器'], users: ['用户', '账号、额度与限速'],
   'user-groups': ['用户组', '控制用户可用的设备组'], plans: ['套餐与兑换码', ''], me: ['个人中心', '账户安全与套餐'],
   settings: ['系统设置', ''], audit: ['审计日志', '最近 500 条操作记录'],
@@ -375,7 +375,7 @@ function layout(page) {
   const isAdmin = S.me?.role === 'admin';
   const nav = S.me ? NAV.filter(([, , adm]) => !adm || isAdmin).map(([sec, items]) => (sec ? `<div class="nav-sec">${sec}</div>` : '') +
     items.map(([k, t, ic]) => `<a href="${k === 'probe' ? '/probe.html' : '#/' + k}"${k === 'probe' ? ' target="_blank" rel="noopener"' : ''} class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
-    `<a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}节点探针</a>`;
+    `<a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}探针</a>`;
   const [title, desc] = TITLES[page] || ['', ''];
   app.innerHTML = `<div class="shell" id="shell"><aside class="side">
       <div class="brand"><img class="logo" src="/logo.png" alt=""><div class="bname">${esc(S.info.siteName)}</div></div>
@@ -400,7 +400,7 @@ async function route() {
   if (!FULL && page === 'probe') {
     if (!S.me) return location.replace('/probe.html');
     window.open('/probe.html', '_blank', 'noopener');
-    return (location.hash = S.me.role === 'admin' ? '#/dashboard' : '#/me');
+    return (location.hash = '#/dashboard');
   }
   const key = PAGES[page] ? page : 'probe';
   if (TITLES[key] && ADMIN_PAGES.has(key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
@@ -437,7 +437,7 @@ function renderLogin() {
       const r = await api('/api/auth/login', 'POST', b);
       if (r.needTotp) { $('#step2').classList.remove('hide'); $('[name=totp]', f).focus(); return; }
       await loadMe();
-      location.hash = S.me?.role === 'admin' ? '#/dashboard' : '#/me';
+      location.hash = '#/dashboard';
       route();
     } catch (err) { toast(err.message, 'err'); }
     finally { btn.disabled = false; }
@@ -603,7 +603,7 @@ PAGES.probe = async view => {
     <div class="ny-sum" id="sum"></div>
     <div class="ny-body">
       <div class="ny-chips" id="gchips"></div>
-      <table class="ny-tbl"><thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th><th>${admin ? '出口 IP' : '节点'}</th><th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table>
+      <table class="ny-tbl"><thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th>${admin ? '<th>出口 IP</th>' : ''}<th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table>
     </div></div>`;
 
   const visible = () => snap.nodes.filter(n => S.probeGroup === 'all' || n.groupId === S.probeGroup);
@@ -626,8 +626,8 @@ PAGES.probe = async view => {
     return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
       <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
-      <td>${n.has6 ? flagHtml(n.regionCode6) : '未知'}</td>
-      <td class="ny-ip">${ipCell}</td>
+      <td>${flagHtml(n.regionCode6)}</td>
+      ${admin ? `<td class="ny-ip">${ipCell}</td>` : ''}
       <td data-f="rate"></td><td data-f="uptime"></td><td data-f="traffic"></td>
       <td data-f="cpu">${barHtml('cpu')}</td><td data-f="mem">${barHtml('mem')}</td><td data-f="disk">${barHtml('disk')}</td>
       <td><div class="ny-ops">${admin ? `<button data-a="term" title="${n.online ? '终端（直接进入服务器）' : '节点离线，无法打开终端'}"${n.online ? '' : ' disabled'}>${ICON_TERM}</button>` : `<button data-a="chart" title="24 小时曲线">${ICON_CHART}</button>`}<button data-a="info" title="详情">${ICON_INFO}</button>${admin ? `<button data-a="uninst" title="卸载探针" class="warn">${ICON_UNINST}</button>` : ''}${admin ? `<button data-a="del" title="删除所有离线服务器" class="danger"${n.online ? ' hidden' : ''}>${ICON_DEL}</button>` : ''}</div></td></tr>`;
@@ -899,7 +899,7 @@ PAGES.dashboard = async view => {
     const known = (n.buckets || []).filter(v => v >= 0);
     const pct = known.length ? Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 100) : null;
     return `<div class="on-row">
-      <div class="on-name" title="${esc(n.name)}${n.region ? ' · ' + esc(n.region) : ''}"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-grp">${esc(n.group || '')}</span></div>
+      <div class="on-name"${admin ? ` title="${esc(n.name)}${n.region ? ' · ' + esc(n.region) : ''}"` : ''}><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-grp">${esc(n.group || '')}</span></div>
       <div class="on-bar">${(n.buckets || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
     </div>`;
@@ -914,9 +914,9 @@ PAGES.dashboard = async view => {
       <div class="dstat"><div class="dstat-top"><span>补机次数</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-subcnt">${stats.subCount || 0}</b><div class="dstat-sub">同地区新节点替换旧节点</div></div>
       <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b><div class="dstat-sub">从离线到补机上线</div></div>` : ''}
     </div>
-    ${admin ? `<div class="card dash-card" style="margin-top:16px">
+    ${d.nodeOnline ? `<div class="card dash-card" style="margin-top:16px">
       <div class="dash-h"><h3>节点 24 小时在线情况</h3><span class="muted">每格 30 分钟 · 绿色为在线</span></div>
-      <div class="on-list" id="t-online">${onlineHtml(d.nodeOnline || [])}</div>
+      <div class="on-list" id="t-online">${onlineHtml(d.nodeOnline)}</div>
     </div>` : ''}
     <div class="dash-grid" style="margin-top:16px">
       <div class="card dash-card"><div class="dash-h"><h3>近 30 天流量</h3><span class="muted">${admin ? '全站每日流量' : '账户每日流量'}</span></div><div class="big-chart" id="bars" style="height:260px"><canvas></canvas></div></div>
