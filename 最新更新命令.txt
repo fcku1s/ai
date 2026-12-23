@@ -1,16 +1,15 @@
-面板更新：总览/探针/设备组优化（已推送到 GitHub main，提交 3e9a5b0）
+面板更新：用户端探针/登录页/总览权限（已推送到 GitHub main，提交 344277a）
 ==================================================
-说明：改了 panel/web/app.css、panel/web/app.js、panel/lib/api.js、panel/lib/nodes.js，需要重启面板服务，节点端不需要重装。
+说明：改了 panel/web/app.css、panel/web/app.js、panel/lib/api.js，需要重启面板服务，节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
 cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
 改动：
-1. 总览「节点 24 小时在线情况」改为显示国旗图标，不再显示节点名称；下方保留设备组名称。
-2. 侧边栏和登录页的 Danke 品牌字改为 Claude 风格衬线字体。
-3. 设备组新增「探针显示 IP」开关（默认开启）：开启时仅管理员在探针能看到 IP，普通用户始终看不到 IP；关闭后管理员也看不到 IP。
-4. 白色主题整体调柔和：背景改为浅灰白、文字改为深灰黑，侧边栏功能文字加深更清晰。
-5. 探针白色主题去掉原来的米黄底色，统一为干净灰白；CPU/内存/存储进度条百分比改用清晰字体，去掉粗黑描边。
-6. 修复节点详情里缺失的「内存」一行。
+1. 普通用户看到的探针去掉了「节点」列，其他列保留；管理员仍可看出口 IP。
+2. 登录页电脑端卡片放大，整体改为纯黑高级风格（黑色背景、深色卡片、白色按钮、Claude 风格品牌字）。
+3. 普通用户登录后直接进入「总览」页面。
+4. 普通用户的总览也显示「节点 24 小时在线情况」，只显示自己有权限且未隐藏的设备组节点。
+5. 侧边栏「节点探针」改名为「探针」。
 然后浏览器 Ctrl+F5 强刷。
