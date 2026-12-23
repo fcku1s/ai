@@ -303,6 +303,7 @@ function probeNodes(viewer, withHist) {
       cores: m.cores, cpuModel: m.cpuModel, os: m.os, arch: m.arch, kernel: m.kernel, version: n.version, lastSeen: L?.lastSeen || null,
     };
     if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; item.uninstall = !!n.uninstall; }
+    item.showIp = g.probeIp !== false;
     item.ipChanges = n.ipChanges || 0;
     item.ipChangedAt = n.ipChangedAt || null;
     item.has6 = !!L?.ip6;

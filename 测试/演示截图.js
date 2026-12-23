@@ -167,6 +167,7 @@ async function shot(b, file, { url, w = 1440, h = 900, mobile = false, full = tr
   await shot(b, '01-探针总览-浅色.png', { url: BASE + '/?theme=light#/probe', wait: 4500 });
   await shot(b, '02-探针总览-深色.png', { url: BASE + '/?theme=dark#/probe', wait: 4500 });
   await shot(b, '24-宽屏探针-电脑.png', { url: BASE + '/probe.html?theme=dark', w: 2218, h: 1139, full: false, wait: 4000 });
+  await shot(b, '28-宽屏探针-浅色.png', { url: BASE + '/probe.html?theme=light', w: 2218, h: 1139, full: false, wait: 4000 });
   await shot(b, '25-探针连接提示.png', { url: BASE + '/probe.html?theme=dark', wait: 1100, full: false });
   await shot(b, '03-节点详情.png', { url: BASE + '/probe.html?theme=light', h: 1280, wait: 3500, full: false, js: `document.querySelector('#tb [data-a=info]').click()` });
   await shot(b, '05-转发规则.png', { url: BASE + '/?theme=light#/rules', wait: 3000, js: `document.querySelector('#all')?.click()` });

@@ -102,6 +102,15 @@ async function waitFor(fn, ms = 20000) {
   await fakeSync('198.51.100.8');
   ok(await fakeIpChanges() === 1, 'IP 更换次数：同一 IP 重复上报不会重复累加');
 
+  // 探针 IP 显示开关：设备组默认显示（管理员可见），关闭后管理员也不显示；普通用户始终拿不到 IP
+  const probeNode = async () => (await admin.req('GET', '/api/probe')).nodes.find(x => x.groupId === entryG.id);
+  ok(entryG.probeIp === true, '设备组默认开启探针 IP 显示');
+  ok(!!(await probeNode()).ip4, '管理员可以看到探针 IP');
+  await admin.req('PUT', '/api/admin/device-groups/' + entryG.id, { ...entryG, probeIp: false });
+  ok((await probeNode()).showIp === false, '设备组关闭探针 IP 后，管理员也不显示 IP');
+  await admin.req('PUT', '/api/admin/device-groups/' + entryG.id, { ...entryG, probeIp: true });
+  ok((await probeNode()).showIp === true, '设备组重新开启探针 IP 后恢复显示');
+
   const mk = async (name, port, exitGroupId, extra = {}) => (await admin.req('POST', '/api/rules', { name, entryGroupId: entryG.id, exitGroupId, listenPort: port, targets: [`127.0.0.1:${ECHO_PORT}`], allowPrivate: true, ...extra })).rule;
   const direct = await mk('直连', 18940, '');
   const tun = await mk('隧道', 18941, exitG.id);
@@ -153,6 +162,8 @@ async function waitFor(fn, ms = 20000) {
   ok(e instanceof Error && /403/.test(e.message), '普通用户无法访问管理接口');
   e = await alice.req('POST', '/api/rules', { name: 'x', entryGroupId: entryG.id, listenPort: 80, targets: ['1.1.1.1:80'] }).catch(x => x);
   ok(e instanceof Error && /18000-19999/.test(e.message), '普通用户不能使用范围外端口');
+  const aliceProbe = await alice.req('GET', '/api/probe');
+  ok(aliceProbe.nodes.every(n => n.ip === undefined && n.ip4 === undefined && n.ip6 === undefined), '普通用户探针接口不返回任何 IP');
   const ar = (await alice.req('POST', '/api/rules', { name: '打内网', entryGroupId: entryG.id, listenPort: 18950, targets: [`127.0.0.1:${ECHO_PORT}`], allowPrivate: true })).rule;
   ok(ar.allowPrivate === false, '普通用户无法开启「允许内网」');
   await sleep(4500);

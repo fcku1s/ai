@@ -611,8 +611,9 @@ PAGES.probe = async view => {
   $('#gtabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.probeGroup = b.dataset.g; tabs(); render(true); };
 
   // IP 更换次数只放在 IP 悬停提示里（不在出口 IP 列直接显示）
+  const showIp = n => admin && n.showIp !== false;
   const ipTip = n => {
-    const lines = [n.ip4 || n.ip, n.ip6].filter(Boolean);
+    const lines = showIp(n) ? [n.ip4 || n.ip, n.ip6].filter(Boolean) : [];
     lines.push(`IP 更换次数：${n.ipChanges || 0} 次${n.ipChangedAt ? '（最近 ' + ago(n.ipChangedAt) + '）' : ''}`);
     return lines.join('\n');
   };
@@ -620,8 +621,8 @@ PAGES.probe = async view => {
   const barHtml = cls => `<div class="ny-bar ${cls}"><i style="width:0%"></i><b>0.0%</b></div>`;
   const rowHtml = n => {
     const st = nodeState(n);
-    // 出口 IP 列：管理员看 IPv4 / IPv6 两行；其他人看节点名称
-    const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}` : esc(n.name);
+    // 出口 IP 列：管理员且设备组允许时看 IPv4 / IPv6；其他人看节点名称
+    const ipCell = showIp(n) ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}` : esc(n.name);
     return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
       <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
@@ -835,7 +836,7 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>在线时长</span><b>${n.online ? fmtDur(n.uptime) : '离线，最后在线 ' + ago(n.lastSeen)}</b></div>
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
-      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>`;
+      <div><span>${n.ip !== undefined && n.showIp !== false ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined && n.showIp !== false ? (n.ip || '—') : (n.version || '—'))}</b></div>`;
   // IP 更换次数已移到探针页的 IP 列 / IP 悬停提示
   const m = modal({
     title: n.name, wide: true, foot: false,
@@ -1121,7 +1122,7 @@ PAGES.groups = async view => {
   const cmd = g => `curl -fsSL ${origin}/agent/install.sh | bash -s -- --panel ${origin} --token ${g.token}`;
   const ugName = ids => ids?.length ? ids.map(id => ugs.find(u => u.id === id)?.name || id).join('、') : '所有用户';
   view.innerHTML = groups.length ? `<div class="tbl-wrap"><table class="nw"><thead><tr><th>名称</th><th>类型</th><th>倍率</th><th>节点</th><th>可用用户组</th><th>端口范围</th><th>隧道</th><th>已转发</th><th>操作</th></tr></thead><tbody>
-    ${groups.map(g => `<tr data-id="${esc(g.id)}"><td><div class="t1">${esc(g.name)}${g.hideInProbe ? ' <span class="pill" style="height:20px">探针隐藏</span>' : ''}</div><div class="t2">${esc(g.note || (g.connectHost ? '连接地址 ' + g.connectHost : '#' + g.id))}</div></td>
+    ${groups.map(g => `<tr data-id="${esc(g.id)}"><td><div class="t1">${esc(g.name)}${g.hideInProbe ? ' <span class="pill" style="height:20px">探针隐藏</span>' : ''}${g.probeIp === false ? ' <span class="pill" style="height:20px">探针不显示 IP</span>' : ''}</div><div class="t2">${esc(g.note || (g.connectHost ? '连接地址 ' + g.connectHost : '#' + g.id))}</div></td>
       <td><span class="pill ${g.type === 'entry' ? 'pri' : 'vio'}">${g.type === 'entry' ? '入口' : '出口'}</span></td><td class="num">${g.multiplier}x</td>
       <td><span class="${g.onlineCount ? 'ok-c' : 'muted'} num">${g.onlineCount}</span><span class="muted"> / ${g.nodeCount}</span></td>
       <td>${esc(ugName(g.userGroupIds))}</td><td class="num">${g.type === 'entry' ? `${g.portMin}-${g.portMax}` : '—'}</td>
@@ -1177,7 +1178,7 @@ PAGES.groups = async view => {
   }
   function editGroup(g) {
     const isNew = !g;
-    g = g || { name: '', type: 'entry', multiplier: 1, userGroupIds: [], connectHost: '', portMin: 10000, portMax: 60000, hideInProbe: false, note: '', tunnelPort: 20443, tunnelMode: 'aes', failoverGroupId: '' };
+    g = g || { name: '', type: 'entry', multiplier: 1, userGroupIds: [], connectHost: '', portMin: 10000, portMax: 60000, hideInProbe: false, probeIp: true, note: '', tunnelPort: 20443, tunnelMode: 'aes', failoverGroupId: '' };
     const exitsOther = groups.filter(x => x.type === 'exit' && x.id !== g.id);
     const m = modal({
       title: isNew ? '新建设备组' : `编辑设备组 · ${g.name}`, ok: isNew ? '创建' : '保存',
@@ -1188,6 +1189,7 @@ PAGES.groups = async view => {
           ${field('故障转移出口组', sel('failoverGroupId', [['', '不设置'], ...exitsOther.map(x => [x.id, x.name])], g.failoverGroupId), '本组节点全部不可用时，入口自动改走该组')}</div>
         ${field('可用用户组', `<div class="chips">${ugs.map(u => `<label class="check" style="margin-right:12px"><input type="checkbox" name="userGroupIds" data-multi="1" value="${esc(u.id)}" ${g.userGroupIds?.includes(u.id) ? 'checked' : ''}> ${esc(u.name)}</label>`).join('') || '<span class="muted">暂无用户组</span>'}</div>`, '都不勾选 = 所有用户可用')}
         ${chk('hideInProbe', '在探针中隐藏（普通用户与公开探针看不到）', g.hideInProbe)}
+        ${chk('probeIp', '探针显示 IP（仅管理员可见，普通用户看不到 IP）', g.probeIp !== false)}
         ${field('备注', inp('note', g.note, 'maxlength="200"'))}</div>`,
       onOk: async mm => {
         const b = formData(mm.body);

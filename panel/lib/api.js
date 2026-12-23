@@ -31,7 +31,7 @@ function groupView(g, admin) {
   };
   if (admin) Object.assign(v, {
     userGroupIds: g.userGroupIds, tunnelPort: g.tunnelPort, tunnelMode: g.tunnelMode, token: g.token,
-    hideInProbe: !!g.hideInProbe, failoverGroupId: g.failoverGroupId || '', note: g.note || '',
+    hideInProbe: !!g.hideInProbe, probeIp: g.probeIp !== false, failoverGroupId: g.failoverGroupId || '', note: g.note || '',
     trafficBytes: g.trafficBytes || 0, nodeCount: nodes.length, onlineCount: nodes.filter(n => core.isOnline(n.id)).length,
   });
   return v;
@@ -125,6 +125,7 @@ function groupInput(b, existing) {
     connectHost: U.str(b.connectHost, { name: '连接地址', max: 253 }),
     portMin, portMax,
     hideInProbe: U.bool(b.hideInProbe),
+    probeIp: b.probeIp === undefined ? true : U.bool(b.probeIp),
     note: U.str(b.note, { name: '备注', max: 200 }),
   };
   if (out.connectHost && !U.validHost(out.connectHost)) throw new HttpError(400, '连接地址应为域名或 IP');

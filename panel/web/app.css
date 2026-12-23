@@ -283,6 +283,7 @@ details.adv[open] summary{margin-bottom:12px}
 /* ---------- 探针（按 nyanpass 节点状态页） ---------- */
 :root{--ny-text:#26262a;--ny-line:#d9d6ce;--ny-tabbg:#ebe8e0;--ny-flag:#e4e1d9;--ny-bar:#c9c5bb;--ny-chip:#4a4558;--ny-ok:#4caf50;--ny-warn:#e0a526;--ny-bad:#e5484d;--ny-cpu:#f0145a;--ny-mem:#6c4ee3}
 :root[data-theme=dark]{--ny-text:#ececee;--ny-line:#3d3d44;--ny-tabbg:#1f1f23;--ny-flag:#3a3946;--ny-bar:#55555d;--ny-chip:#4a4558}
+:root[data-theme=light]{--ny-text:#262626;--ny-line:#e3e3e3;--ny-tabbg:#f0f0f0;--ny-flag:#eeeeee;--ny-bar:#cfcfcf;--ny-chip:#333333}
 .ny{color:var(--ny-text);font:13.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 .ny-tabs{display:flex;align-items:center;gap:10px}
 .ny-tabs>span{font-size:14px}
@@ -563,13 +564,13 @@ body,.pfull{-webkit-font-smoothing:antialiased}
   color-scheme:dark;
 }
 :root[data-theme=light]{
-  --bg:#ffffff;--bg2:#ffffff;--side:#ffffff;--panel:#ffffff;--panel2:#f5f5f5;
-  --line:#e5e5e5;--line2:#d4d4d4;
-  --text:#000000;--sub:#555555;--muted:#888888;
-  --pri:#000000;--pri-h:#222222;--pri-soft:rgba(0,0,0,.06);
-  --up:#000000;--up-deep:#333333;--down:#666666;--down-deep:#444444;
+  --bg:#f6f6f6;--bg2:#ffffff;--side:#ffffff;--panel:#ffffff;--panel2:#f1f1f1;
+  --line:#e4e4e4;--line2:#d6d6d6;
+  --text:#202020;--sub:#4f4f4f;--muted:#7a7a7a;
+  --pri:#202020;--pri-h:#000000;--pri-soft:rgba(0,0,0,.06);
+  --up:#202020;--up-deep:#3a3a3a;--down:#666666;--down-deep:#444444;
   --ok:#2f9e5f;--warn:#b7791f;--bad:#dc2626;
-  --grid:rgba(0,0,0,.06);--axis:#8a909a;--tipbg:#ffffff;--inp:#ffffff;
+  --grid:rgba(0,0,0,.07);--axis:#8a8a8a;--tipbg:#ffffff;--inp:#ffffff;
   --shadow:none;color-scheme:light;
 }
 .shell{grid-template-columns:232px minmax(0,1fr);background:var(--bg)}
@@ -710,11 +711,15 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .brand .bname{font-size:17px;line-height:1.2}
 .brand .bname small{margin-top:3px;font-size:9.5px;letter-spacing:1.8px;color:var(--muted)}
 .nav{display:flex;flex-direction:column}
-.nav-sec{padding:15px 10px 5px;font-size:11px;color:#6d7179;letter-spacing:.5px}
-.nav a{height:34px;padding:0 10px;margin:1px 0;border-radius:8px;font-size:13.5px;color:#a5a9b1;gap:10px}
+.nav-sec{padding:15px 10px 5px;font-size:11px;color:var(--muted);letter-spacing:.5px}
+.nav a{height:34px;padding:0 10px;margin:1px 0;border-radius:8px;font-size:13.5px;color:var(--sub);gap:10px}
+:root[data-theme=light] .nav a{color:#444444}
+:root[data-theme=light] .nav a:hover{background:#f1f1f1;color:#111111}
+:root[data-theme=light] .nav a.on{background:#e9e9e9;color:#111111}
+:root[data-theme=light] .nav-sec{color:#7a7a7a}
 .nav a:hover{background:rgba(255,255,255,.045);color:var(--text)}
-.nav a.on{background:#1d1f23;color:#fff;box-shadow:none}
-:root[data-theme=light] .nav a.on{background:#eef0f3;color:#17191d}
+.nav a.on{background:#1b1b1b;color:#fff;box-shadow:none}
+:root[data-theme=light] .nav a.on{background:#e9e9e9;color:#111111}
 .nav a.on svg{color:var(--pri);opacity:1}
 .nav a svg{width:16px;height:16px;opacity:.75}
 .side-foot{margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}
@@ -793,3 +798,10 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 @media (max-width:1200px){.dash-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.dash-grid{grid-template-columns:minmax(0,1fr)}.on-row{grid-template-columns:minmax(0,1fr) 42px;gap:6px 10px}.on-bar{grid-column:1/-1;order:3}}
 @media (max-width:560px){.dash-stats,.dash-stats.three{grid-template-columns:repeat(2,minmax(0,1fr))}.dstat b{font-size:22px}.dash-card{padding:16px 14px}}
+
+/* 探针白色主题细节：背景/表头/进度条数字统一干净风格 */
+:root[data-theme=light] .pfull{background:#f7f7f7}
+:root[data-theme=light] .pfull .ny-tbl th{color:#333333;border-bottom-color:#c9c9c9}
+:root[data-theme=light] .pfull .ny-tbl td{border-bottom-color:#e3e3e3}
+.pfull .ny-bar b{font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif!important;font-weight:600!important;font-size:13px;letter-spacing:-.1px;text-shadow:none!important}
+:root[data-theme=light] .pfull .ny-bar b{color:#1f1f1f}
