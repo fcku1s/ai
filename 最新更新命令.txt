@@ -1,10 +1,10 @@
-面板更新：主色调由橙色改为绿色（已推送到 GitHub main，提交 95d19e7）
+面板更新：配色改为黑白高级灰主题（已推送到 GitHub main，提交 9ce5c99）
 ==================================================
-说明：只改面板样式 panel/web/app.css，节点端不需要重装。
+说明：只改面板前端文件 panel/web/app.css、panel/web/app.js，节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
 cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-改动：主按钮、选中菜单图标、入口:端口、标签、头像等橙色全部换成翠绿色（#3ecf8e），浅色/深色主题都生效。
+改动：去掉绿色，主按钮改白底黑字（浅色主题黑底白字）、选中菜单图标/入口:端口/标签/头像全部改黑白灰，探针速率文字也改灰度。
 然后浏览器 Ctrl+F5 强刷。
