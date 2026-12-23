@@ -531,8 +531,8 @@ function nyRate(Bps) {
 function speedColor(Bps) {
   const mbps = (Bps || 0) * 8 / 1e6;
   if (mbps < 100) return 'var(--ny-text)';
-  if (mbps < 400) return 'var(--sub)';
-  return 'var(--text)';
+  if (mbps < 400) return '#ff8c00';
+  return '#ff2828';
 }
 function nyBytes(b) {
   b = b || 0;
@@ -958,7 +958,7 @@ PAGES.rules = async view => {
   $('#top-r').innerHTML = `<button class="btn pri" id="add">${icon('plus')}新建规则</button>`;
   view.innerHTML = `<div class="quota" id="quota"></div>
     <div class="toolbar"><button class="btn sm" id="imp">批量导入</button><button class="btn sm" id="exp">导出所选</button>
-      <button class="btn sm" data-b="enable">启用</button><button class="btn sm" data-b="disable">暂停</button><button class="btn sm danger" data-b="delete">删除</button>
+      <button class="btn sm ok" data-b="enable">启用</button><button class="btn sm warn" data-b="disable">暂停</button><button class="btn sm danger" data-b="delete">删除</button>
       ${admin ? '<button class="btn sm" data-b="reset">清零流量</button>' : ''}<button class="btn sm" id="stats">流量统计</button>
       <span class="sp"></span>${admin ? `<label class="check"><input type="checkbox" id="all" ${showAll ? 'checked' : ''}> 显示所有用户</label>` : ''}
       <input class="inp" id="q" placeholder="搜索名称 / 端口 / 目标" style="width:200px;height:32px"></div>
@@ -974,13 +974,12 @@ PAGES.rules = async view => {
     const q = $('#q').value.trim().toLowerCase();
     const list = rules.filter(r => !q || `${r.name} ${r.listenPort} ${r.targets.join(' ')} ${r.username}`.toLowerCase().includes(q));
     if (!list.length) { $('#tbl').innerHTML = `<div class="card empty">${icon('rules')}<div>${rules.length ? '没有匹配的规则' : '还没有转发规则，点击右上角「新建规则」'}</div></div>`; return; }
-    const st = s => `<span class="pill ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn', paused: '', pending: 'pri' }[s.code] || ''}" title="${esc(s.text)}"><span class="dot ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn' }[s.code] || ''}"></span>${esc(s.text.length > 14 ? s.text.slice(0, 14) + '…' : s.text)}</span>`;
-    $('#tbl').innerHTML = `<div class="tbl-wrap"><table class="nw"><thead><tr><th><input type="checkbox" id="ck-all"></th><th>名称</th>${showAll ? '<th>用户</th>' : ''}<th>入口</th><th>出口</th><th>目标</th><th>已用流量</th><th>状态</th><th>操作</th></tr></thead><tbody>
+    const st = s => `<span class="pill ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn', paused: 'warn', pending: 'pri' }[s.code] || ''}" title="${esc(s.text)}"><span class="dot ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn', paused: 'warn' }[s.code] || ''}"></span>${esc(s.text.length > 14 ? s.text.slice(0, 14) + '…' : s.text)}</span>`;
+    $('#tbl').innerHTML = `<div class="tbl-wrap"><table class="nw"><thead><tr><th><input type="checkbox" id="ck-all"></th><th>名称</th>${showAll ? '<th>用户</th>' : ''}<th>入口</th><th>目标</th><th>已用流量</th><th>状态</th><th>操作</th></tr></thead><tbody>
       ${list.map(r => `<tr data-id="${esc(r.id)}"><td><input type="checkbox" data-ck ${sel_.has(r.id) ? 'checked' : ''}></td>
         <td><div class="t1">${esc(r.name)}</div><div class="t2">#${esc(r.id)} · ${esc(r.protocol.toUpperCase())}</div></td>
         ${showAll ? `<td>${esc(r.username)}</td>` : ''}
         <td><div class="t1"><span class="entry-copy" data-copy="${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}" title="点击复制 ${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}">${esc(r.entryName)}<span class="entry-port">:${esc(r.listenPort)}</span></span></div><div class="t2">倍率 ${(r.entryMultiplier + (r.exitGroupId ? r.exitMultiplier : 0)).toFixed(2).replace(/\.?0+$/, '')}x</div></td>
-        <td>${r.exitGroupId ? `<span class="pill vio">${esc(r.exitName)}</span>` : '<span class="muted">直连</span>'}</td>
         <td class="mono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.targets.join('\n'))}">${esc(r.targets[0])}${r.targets.length > 1 ? ` <span class="muted">+${r.targets.length - 1}</span>` : ''}</td>
         <td><div class="num">${fmtBytes(r.trafficBytes)}</div><div class="t2">今日 ${fmtBytes(r.todayBytes)}</div></td>
         <td>${st(r.status)}</td>
@@ -1075,7 +1074,7 @@ PAGES.rules = async view => {
     try {
       const d = await api(`/api/rules/${r.id}/diag`);
       const lat = it => it.ms == null ? `<span class="lat bad-c">${esc(it.err || '失败')}</span>` : `<span class="lat ${it.ms < 80 ? 'ok-c' : it.ms < 200 ? 'warn-c' : 'bad-c'}">${it.ms} ms</span>`;
-      m.body.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${(() => { const s = d.rule.status; return `<span class="pill ${s.code === 'ok' ? 'ok' : s.code === 'pending' ? 'pri' : 'bad'}">${esc(s.text)}</span>`; })()}<span class="pill">入口 ${esc(d.rule.entryName)} :${esc(d.rule.listenPort)}</span>${d.rule.exitName ? `<span class="pill vio">出口 ${esc(d.rule.exitName)}</span>` : ''}</div>` +
+      m.body.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${(() => { const s = d.rule.status; return `<span class="pill ${s.code === 'ok' ? 'ok' : s.code === 'pending' ? 'pri' : 'bad'}">${esc(s.text)}</span>`; })()}<span class="pill">入口 ${esc(d.rule.entryName)}:${esc(d.rule.listenPort)}</span>${d.rule.exitName ? `<span class="pill vio">出口 ${esc(d.rule.exitName)}</span>` : ''}</div>` +
         (d.nodes.length ? d.nodes.map(n => `<div class="diag-node"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="dot ${n.online ? 'ok' : 'bad'}"></span><b>${esc(n.node)}</b><span class="pill">${esc(n.role)} · ${esc(n.group)}</span><span class="muted" style="margin-left:auto;font-size:12px">${n.at ? '测试于 ' + ago(n.at) : '等待首次测试'}</span></div>
           ${n.items.length ? n.items.map(it => `<div class="diag-item"><span class="pill">${esc(it.kind)}</span><span class="mono">${esc(it.addr)}</span>${lat(it)}</div>`).join('') : `<div class="muted" style="font-size:13px">${n.online ? '节点每 60 秒测试一次，请稍候' : '节点离线'}</div>`}</div>`).join('') : '<div class="empty">入口 / 出口设备组中还没有节点</div>');
     } catch (e) { m.body.innerHTML = `<div class="bad-c">${esc(e.message)}</div>`; }
