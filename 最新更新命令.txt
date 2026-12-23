@@ -1,10 +1,10 @@
-面板更新：配色改为纯黑白（已推送到 GitHub main，提交 ab3bd72）
+面板更新：探针恢复彩色；转发规则去掉出口列；按钮/状态恢复绿黄红（已推送到 GitHub main，提交 2d48808）
 ==================================================
-说明：只改面板前端文件 panel/web/app.css，节点端不需要重装。
+说明：只改面板前端文件 panel/web/app.css、panel/web/app.js，节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
 cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-改动：背景/侧边栏/卡片改纯黑系（浅色主题纯白），文字和主按钮改纯白/纯黑；删除按钮、错误提示、标签、探针状态/CPU/内存/存储进度条全部去掉红绿黄紫，统一黑白灰；顶部连接状态点也改灰/白。
+改动：探针页颜色全部恢复原样（状态/CPU/内存/存储/速率/连接提示条）；转发规则表格去掉「出口」列；入口:端口紧贴显示；启用=绿、暂停=黄、删除=红，正常/已暂停状态标签同步绿/黄，错误提示恢复红色。
 然后浏览器 Ctrl+F5 强刷。
