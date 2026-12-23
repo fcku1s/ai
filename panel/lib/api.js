@@ -191,7 +191,7 @@ function nodeOnline24(nodes) {
       if (i === slots - 1 && core.isOnline(n.id)) v = 1;
       buckets.push(v < 0 ? -1 : Math.round(v * 100) / 100);
     }
-    return { id: n.id, name: n.name, group: db().deviceGroups[n.groupId]?.name || '', online: core.isOnline(n.id), buckets };
+    return { id: n.id, name: n.name, region: n.region || '', regionCode: n.regionCode || '', group: db().deviceGroups[n.groupId]?.name || '', online: core.isOnline(n.id), buckets };
   }).sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN'));
 }
 

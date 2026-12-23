@@ -898,7 +898,7 @@ PAGES.dashboard = async view => {
     const known = (n.buckets || []).filter(v => v >= 0);
     const pct = known.length ? Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 100) : null;
     return `<div class="on-row">
-      <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span><span class="on-title">${esc(n.name)}</span><span class="on-grp">${esc(n.group || '')}</span></div>
+      <div class="on-name" title="${esc(n.name)}${n.region ? ' · ' + esc(n.region) : ''}"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-grp">${esc(n.group || '')}</span></div>
       <div class="on-bar">${(n.buckets || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
     </div>`;

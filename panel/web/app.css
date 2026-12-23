@@ -744,7 +744,8 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .tip .down-c{color:#8fc4f3!important}
 
 /* 品牌名 Danke：去掉下面 RELAY PANEL，换成更好看的粗体 */
-.brand .bname{font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.2px;color:var(--text);line-height:1.15}
+.brand .bname{font-family:"Tiempos Headline","Copernicus","Charter","Iowan Old Style","Cambria","Georgia","Songti SC",serif!important;font-size:22px!important;font-weight:600!important;letter-spacing:-.4px;color:var(--text);line-height:1.1}
+.lg-top b.lg-brand{font-family:"Tiempos Headline","Copernicus","Charter","Iowan Old Style","Cambria","Georgia","Songti SC",serif!important;font-size:19px!important;font-weight:600!important;letter-spacing:-.3px}
 .brand .bname small{display:none!important}
 /* 侧边栏图标更清晰 */
 .nav a svg{width:17px;height:17px;stroke-width:1.7;opacity:.8}
@@ -779,6 +780,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .on-list{display:grid;gap:10px}
 .on-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) 48px;align-items:center;gap:14px}
 .on-name{display:flex;align-items:center;gap:8px;min-width:0}
+.on-name .fl{width:22px;height:15px;flex:none}
 .on-title{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on-grp{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .on-bar{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:2px;height:10px;align-items:center}
