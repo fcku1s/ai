@@ -1,9 +1,14 @@
-面板更新：Danke 深色主题（参考 123/321 截图）、左侧功能栏固定、名称改为 Danke、新 Logo（已推送到 GitHub main，提交 9122277）
+面板更新：侧边栏顺序调整、入口:端口点击复制、探针 IP 更换次数、灰色渐变提示框（已推送到 GitHub main，提交 fc5f83e）
 ==================================================
-说明：只改面板文件（含新增 panel/web/logo.png），节点端不需要重装。
+说明：只改面板前端文件（panel/web/app.js、panel/web/app.css），节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
-cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/logo.png
+cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-然后浏览器 Ctrl+F5 强刷：侧边栏固定不动、深色主题、左上角 Danke + 新 Logo。
+改动内容：
+1. 左侧功能栏顺序：总览 → 转发规则 → 个人中心 → 节点探针 → 管理（管理里只保留「用户」）。
+2. 转发规则去掉单独的端口列，端口写在入口后面（如 香港 BGP 入口:21001），点击入口:端口即可复制。
+3. IP 更换次数从节点详情移到探针页：IP 列显示「IP 更换 N 次」，IP 悬停提示里也显示次数和最近更换时间。
+4. 所有悬停提示框（探针各列、图表浮层）改成灰色渐变背景。
+然后浏览器 Ctrl+F5 强刷。
