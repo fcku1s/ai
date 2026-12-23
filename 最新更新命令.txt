@@ -1,15 +1,10 @@
-面板更新：用户端探针/登录页/总览权限（已推送到 GitHub main，提交 344277a）
+面板更新：客户端探针列宽均匀排版（已推送到 GitHub main，提交 5787c7a）
 ==================================================
-说明：改了 panel/web/app.css、panel/web/app.js、panel/lib/api.js，需要重启面板服务，节点端不需要重装。
+说明：只改了 panel/web/app.css、panel/web/app.js，需要重启面板服务，节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
 cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-改动：
-1. 普通用户看到的探针去掉了「节点」列，其他列保留；管理员仍可看出口 IP。
-2. 登录页电脑端卡片放大，整体改为纯黑高级风格（黑色背景、深色卡片、白色按钮、Claude 风格品牌字）。
-3. 普通用户登录后直接进入「总览」页面。
-4. 普通用户的总览也显示「节点 24 小时在线情况」，只显示自己有权限且未隐藏的设备组节点。
-5. 侧边栏「节点探针」改名为「探针」。
+改动：客户端探针去掉「节点」列后，重新设置了表格列宽，v4 地区、v6 地区、速率三列等宽，CPU / RAM / 存储和操作列也重新对齐，排版均匀。
 然后浏览器 Ctrl+F5 强刷。
