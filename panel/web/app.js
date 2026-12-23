@@ -118,17 +118,17 @@ const flag = n => `<span class="flag">${esc((n.regionCode || '').slice(0, 3) || 
 
 /* ---------------- 图标 ---------------- */
 const I = {
-  probe: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  probe: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   dash: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
-  rules: '<path d="M4 7h11m0 0-3-3m3 3-3 3M20 17H9m0 0 3-3m-3 3 3 3"/>',
-  groups: '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/>',
-  nodes: '<circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m7 7 3 3m4 0 3-3m-10 10 3-3m4 0 3 3"/>',
-  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.8 3.1 2.6 3.5 5.2"/>',
-  ug: '<path d="M4 6h16M4 12h16M4 18h10"/>',
-  plan: '<path d="M20 12v8H4v-8M2 7h20v5H2zM12 20V7m0 0H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
-  me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
-  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
-  audit: '<path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 12h6M9 16h4"/>',
+  rules: '<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
+  groups: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  nodes: '<rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  ug: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  plan: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+  me: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  set: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  audit: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
@@ -300,7 +300,7 @@ function drawChart(cv, series, opt = {}) {
 // 给图表加悬停提示
 function hoverable(wrap, draw, tipHtml) {
   const tip = document.createElement('div');
-  tip.className = 'tip hide';
+  tip.className = 'tip';
   wrap.append(tip);
   const cv = $('canvas', wrap);
   cv.addEventListener('mousemove', e => {
@@ -312,12 +312,12 @@ function hoverable(wrap, draw, tipHtml) {
     wrap._hover = i;
     draw();
     tip.innerHTML = tipHtml(i);
-    tip.classList.remove('hide');
+    tip.classList.add('show');
     const tx = g.X(i) + 14, tw = tip.offsetWidth;
     tip.style.left = (tx + tw > r.width ? g.X(i) - tw - 14 : tx) + 'px';
     tip.style.top = '8px';
   });
-  cv.addEventListener('mouseleave', () => { wrap._hover = null; tip.classList.add('hide'); draw(); });
+  cv.addEventListener('mouseleave', () => { wrap._hover = null; tip.classList.remove('show'); draw(); });
 }
 
 /* ---------------- 数字滚动动画 ---------------- */
@@ -337,10 +337,8 @@ function tweenRate(el, to) {
 
 /* ---------------- 布局与路由 ---------------- */
 const NAV = [
-  ['监控', [['dashboard', '总览', 'dash']]],
-  ['转发', [['rules', '转发规则', 'rules'], ['me', '个人中心', 'me']]],
-  ['探针', [['probe', '节点探针', 'probe']]],
-  ['管理', [['users', '用户', 'users']], true],
+  ['', [['dashboard', '总览', 'dash'], ['rules', '转发规则', 'rules'], ['me', '个人中心', 'me'], ['probe', '节点探针', 'probe']]],
+  ['管理', [['groups', '设备组', 'groups'], ['nodes', '节点', 'nodes'], ['users', '用户', 'users'], ['user-groups', '用户组', 'ug'], ['plans', '套餐与兑换码', 'plan'], ['settings', '系统设置', 'set'], ['audit', '审计日志', 'audit']], true],
 ];
 // 管理权限页面（侧边栏只显示「用户」，其余页面仍可直接通过 #/ 地址访问，权限判断用这个集合）
 const ADMIN_PAGES = new Set(['groups', 'nodes', 'users', 'user-groups', 'plans', 'settings', 'audit']);
@@ -362,7 +360,7 @@ function cleanup() {
 }
 function layout(page) {
   if (FULL) {
-    app.innerHTML = `<div class="pfull"><div class="pfull-top"><b class="pfull-title">探针</b>
+    app.innerHTML = `<div class="pfull"><div class="pfull-top"><a class="pfull-title" href="/">首页</a>
         <div class="pfull-set"><button class="btn ghost" id="pset">${icon('set')}设置</button>
           <div class="pfull-menu hide" id="pmenu"><button data-k="theme">切换深浅主题</button>${S.me ? '<button data-k="logout">退出登录</button>' : ''}</div></div></div>
       <div id="view"></div></div>`;
@@ -375,12 +373,12 @@ function layout(page) {
     return $('#view');
   }
   const isAdmin = S.me?.role === 'admin';
-  const nav = S.me ? NAV.filter(([, , adm]) => !adm || isAdmin).map(([sec, items]) => `<div class="nav-sec">${sec}</div>` +
+  const nav = S.me ? NAV.filter(([, , adm]) => !adm || isAdmin).map(([sec, items]) => (sec ? `<div class="nav-sec">${sec}</div>` : '') +
     items.map(([k, t, ic]) => `<a href="${k === 'probe' ? '/probe.html' : '#/' + k}"${k === 'probe' ? ' target="_blank" rel="noopener"' : ''} class="${k === page ? 'on' : ''}">${icon(ic)}${t}</a>`).join('')).join('') :
-    `<div class="nav-sec">监控</div><a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}节点探针</a>`;
+    `<a href="/probe.html" target="_blank" rel="noopener" class="on">${icon('probe')}节点探针</a>`;
   const [title, desc] = TITLES[page] || ['', ''];
   app.innerHTML = `<div class="shell" id="shell"><aside class="side">
-      <div class="brand"><img class="logo" src="/logo.png" alt=""><div class="bname">${esc(S.info.siteName)}<small>RELAY PANEL</small></div></div>
+      <div class="brand"><img class="logo" src="/logo.png" alt=""><div class="bname">${esc(S.info.siteName)}</div></div>
       <nav class="nav">${nav}</nav>
       <div class="side-foot">${S.me ? `<div class="avatar">${esc(S.me.username[0].toUpperCase())}</div><div class="who"><b>${esc(S.me.username)}</b><span class="muted" style="font-size:12px">${isAdmin ? '管理员' : '用户'}</span></div>
         <button class="btn ghost icon-btn" id="logout" title="退出登录">${icon('out')}</button>` : `<a class="btn pri" style="width:100%" href="#/login">登录</a>`}</div>
@@ -612,8 +610,7 @@ PAGES.probe = async view => {
   const tabs = () => { $('#gtabs').innerHTML = [['all', '所有'], ...groups].map(([id, name]) => `<button class="${S.probeGroup === id ? 'on' : ''}" data-g="${esc(id)}">${esc(name)}</button>`).join(''); };
   $('#gtabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.probeGroup = b.dataset.g; tabs(); render(true); };
 
-  // IP 更换次数（显示在探针 IP 列和 IP 悬停提示里）
-  const ipChgHtml = n => `IP 更换 <b>${n.ipChanges || 0}</b> 次`;
+  // IP 更换次数只放在 IP 悬停提示里（不在出口 IP 列直接显示）
   const ipTip = n => {
     const lines = [n.ip4 || n.ip, n.ip6].filter(Boolean);
     lines.push(`IP 更换次数：${n.ipChanges || 0} 次${n.ipChangedAt ? '（最近 ' + ago(n.ipChangedAt) + '）' : ''}`);
@@ -623,8 +620,8 @@ PAGES.probe = async view => {
   const barHtml = cls => `<div class="ny-bar ${cls}"><i style="width:0%"></i><b>0.0%</b></div>`;
   const rowHtml = n => {
     const st = nodeState(n);
-    // 出口 IP 列：管理员看 IPv4 / IPv6 两行 + IP 更换次数；其他人看节点名称
-    const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}<div class="ny-ipchg" data-f="ipchg">${ipChgHtml(n)}</div>` : esc(n.name);
+    // 出口 IP 列：管理员看 IPv4 / IPv6 两行；其他人看节点名称
+    const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}` : esc(n.name);
     return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
       <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
@@ -657,7 +654,6 @@ PAGES.probe = async view => {
     tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
     const ipCell = el.querySelector('.ny-ip');
     if (ipCell) ipCell.dataset.tip = ipTip(n);
-    if (admin) setH(el, 'ipchg', ipChgHtml(n));
     for (const k of ['cpu', 'mem', 'disk']) {
       const v = n[k] || 0;
       const b = $(`[data-f="${k}"] .ny-bar`, el);
@@ -700,15 +696,15 @@ PAGES.probe = async view => {
   let tipHover = null, tipX = 0, tipY = 0;
   const paintTip = () => {
     const txt = tipHover && tipHover.isConnected ? tipHover.dataset.tip : '';
-    if (!txt) { ptip.style.display = 'none'; return; }
+    if (!txt) { ptip.classList.remove('show'); return; }
     ptip.textContent = txt;
-    ptip.style.display = 'block';
     const w = ptip.offsetWidth, h = ptip.offsetHeight;
     let x = tipX + 14, y = tipY + 16;
     if (x + w > innerWidth - 8) x = tipX - w - 14;
     if (y + h > innerHeight - 8) y = tipY - h - 10;
     ptip.style.left = Math.max(8, x) + 'px';
     ptip.style.top = Math.max(8, y) + 'px';
+    ptip.classList.add('show');
   };
   const tbody = $('#tb');
   // 鼠标：移动时显示，移出表格时隐藏。手机（触屏）：点一下显示，再点同一处或点别处即关闭

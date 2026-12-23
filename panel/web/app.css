@@ -735,3 +735,21 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .tip .muted,.ptip .muted{color:#c4c7cd!important}
 .tip .up-c{color:#ff9c75!important}
 .tip .down-c{color:#8fc4f3!important}
+
+/* 品牌名 Danke：去掉下面 RELAY PANEL，换成更好看的粗体 */
+.brand .bname{font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif!important;font-size:20px!important;font-weight:700!important;letter-spacing:-.2px;color:var(--text);line-height:1.15}
+.brand .bname small{display:none!important}
+/* 侧边栏图标更清晰 */
+.nav a svg{width:17px;height:17px;stroke-width:1.7;opacity:.8}
+.nav a.on svg{opacity:1}
+/* 扁平功能项之间留一点间距 */
+.nav > a:first-child{margin-top:2px}
+
+/* 悬停提示框：渐显渐隐（淡入淡出） */
+.ptip{display:block!important;opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+.ptip.show{opacity:1;visibility:visible}
+.tip{opacity:0;visibility:hidden;transition:opacity .16s ease,visibility .16s ease}
+.tip.show{opacity:1;visibility:visible}
+/* 探针页左上角「首页」 */
+.pfull-top > a.pfull-title{font-family:var(--font)!important;font-weight:600!important;color:var(--text);text-decoration:none}
+.pfull-top > a.pfull-title:hover{color:var(--pri)}
