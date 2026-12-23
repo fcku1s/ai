@@ -527,12 +527,12 @@ function nyRate(Bps) {
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++; }
   return v.toFixed(2) + u[i];
 }
-// 速率颜色：按三段固定颜色显示。100Mbps 以下用正文颜色（深色主题为白色，浅色主题为深色），100~400Mbps 橙色，400Mbps 及以上红色
+// 速率颜色：黑白灰三段显示。100Mbps 以下正文色，100~400Mbps 灰色，400Mbps 及以上加亮/加粗色
 function speedColor(Bps) {
   const mbps = (Bps || 0) * 8 / 1e6;
   if (mbps < 100) return 'var(--ny-text)';
-  if (mbps < 400) return '#ff8c00';
-  return '#ff2828';
+  if (mbps < 400) return 'var(--sub)';
+  return 'var(--text)';
 }
 function nyBytes(b) {
   b = b || 0;
