@@ -1,10 +1,15 @@
-面板更新：探针恢复彩色；转发规则去掉出口列；按钮/状态恢复绿黄红（已推送到 GitHub main，提交 2d48808）
+面板更新：总览改版 + 规则入口显示连接地址（已推送到 GitHub main，提交 ba96bb2）
 ==================================================
-说明：只改面板前端文件 panel/web/app.css、panel/web/app.js，节点端不需要重装。
+说明：改了 panel/web/app.css、panel/web/app.js、panel/lib/api.js、panel/lib/nodes.js，需要重启面板服务，节点端不需要重装。
 下面整段复制到服务器 root 一次执行：
 
 cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-改动：探针页颜色全部恢复原样（状态/CPU/内存/存储/速率/连接提示条）；转发规则表格去掉「出口」列；入口:端口紧贴显示；启用=绿、暂停=黄、删除=红，正常/已暂停状态标签同步绿/黄，错误提示恢复红色。
+改动：
+1. 总览改成六张指标卡：今日流量、昨日流量、已用流量、IP 更换次数、补机次数、平均补机时长；去掉转发规则、到期时间卡片和最近操作。
+2. 新增节点 24 小时在线情况绿色细条状态图（每格 30 分钟）。
+3. 流量图改为近 30 天；保留站点概况和今日流量排行。
+4. 转发规则入口列改为显示设备组设置的连接地址:端口（例如 brbri2.dankenet.help:27015），下方小字显示入口名称和倍率，点击即可复制。
+5. 节点 24 小时在线数据和补机统计从本次重启后开始累计。
 然后浏览器 Ctrl+F5 强刷。
