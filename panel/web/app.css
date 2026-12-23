@@ -721,3 +721,17 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
   .shell.open .side{transform:none}
   .main{margin-left:0;padding:16px 14px 40px}
 }
+
+/* 转发规则：端口合并到入口列，点击入口:端口复制 */
+.entry-copy{cursor:pointer;display:inline-flex;align-items:baseline}
+.entry-copy:hover{color:var(--pri)}
+.entry-port{color:var(--pri);font-family:var(--mono);font-size:12.5px;margin-left:2px;font-weight:500!important}
+/* 探针 IP 列显示 IP 更换次数 */
+.ny-ipchg{margin-top:2px;font-size:11.5px;line-height:1.45;color:var(--muted)}
+.ny-ipchg b{color:var(--pri);font-weight:600!important}
+.pfull .ny-ipchg{font-size:11px}
+/* 所有悬停提示框：灰色渐变 */
+.tip,.ptip{background:linear-gradient(145deg,#5b5e66 0%,#3c3f45 45%,#2a2c31 100%)!important;color:#f2f3f5!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 30px rgba(0,0,0,.42)!important;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.tip .muted,.ptip .muted{color:#c4c7cd!important}
+.tip .up-c{color:#ff9c75!important}
+.tip .down-c{color:#8fc4f3!important}

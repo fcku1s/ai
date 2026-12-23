@@ -337,13 +337,16 @@ function tweenRate(el, to) {
 
 /* ---------------- 布局与路由 ---------------- */
 const NAV = [
-  ['监控', [['probe', '节点探针', 'probe'], ['dashboard', '流量详情', 'dash']]],
+  ['监控', [['dashboard', '总览', 'dash']]],
   ['转发', [['rules', '转发规则', 'rules'], ['me', '个人中心', 'me']]],
-  ['管理', [['groups', '设备组', 'groups'], ['nodes', '节点', 'nodes'], ['users', '用户', 'users'], ['user-groups', '用户组', 'ug'], ['plans', '套餐与兑换码', 'plan'], ['settings', '系统设置', 'set'], ['audit', '审计日志', 'audit']], true],
+  ['探针', [['probe', '节点探针', 'probe']]],
+  ['管理', [['users', '用户', 'users']], true],
 ];
+// 管理权限页面（侧边栏只显示「用户」，其余页面仍可直接通过 #/ 地址访问，权限判断用这个集合）
+const ADMIN_PAGES = new Set(['groups', 'nodes', 'users', 'user-groups', 'plans', 'settings', 'audit']);
 const PAGES = {};
 const TITLES = {
-  probe: ['节点探针', ''], dashboard: ['流量详情', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
+  probe: ['节点探针', ''], dashboard: ['总览', '流量与账户概览'], rules: ['转发规则', '端口转发与隧道'],
   groups: ['设备组', '入口 / 出口节点分组与对接'], nodes: ['节点', '已接入的服务器'], users: ['用户', '账号、额度与限速'],
   'user-groups': ['用户组', '控制用户可用的设备组'], plans: ['套餐与兑换码', ''], me: ['个人中心', '账户安全与套餐'],
   settings: ['系统设置', ''], audit: ['审计日志', '最近 500 条操作记录'],
@@ -402,7 +405,7 @@ async function route() {
     return (location.hash = S.me.role === 'admin' ? '#/dashboard' : '#/me');
   }
   const key = PAGES[page] ? page : 'probe';
-  if (TITLES[key] && NAV[2][1].some(x => x[0] === key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
+  if (TITLES[key] && ADMIN_PAGES.has(key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
   S.page = key;
   document.body.dataset.page = key;
   document.title = `${TITLES[key][0]} · ${S.info.siteName}`;
@@ -609,12 +612,19 @@ PAGES.probe = async view => {
   const tabs = () => { $('#gtabs').innerHTML = [['all', '所有'], ...groups].map(([id, name]) => `<button class="${S.probeGroup === id ? 'on' : ''}" data-g="${esc(id)}">${esc(name)}</button>`).join(''); };
   $('#gtabs').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.probeGroup = b.dataset.g; tabs(); render(true); };
 
+  // IP 更换次数（显示在探针 IP 列和 IP 悬停提示里）
+  const ipChgHtml = n => `IP 更换 <b>${n.ipChanges || 0}</b> 次`;
+  const ipTip = n => {
+    const lines = [n.ip4 || n.ip, n.ip6].filter(Boolean);
+    lines.push(`IP 更换次数：${n.ipChanges || 0} 次${n.ipChangedAt ? '（最近 ' + ago(n.ipChangedAt) + '）' : ''}`);
+    return lines.join('\n');
+  };
   // 进度条只建一次，之后每帧只改宽度和数字，不重建 DOM，避免卡顿
   const barHtml = cls => `<div class="ny-bar ${cls}"><i style="width:0%"></i><b>0.0%</b></div>`;
   const rowHtml = n => {
     const st = nodeState(n);
-    // 出口 IP 列：管理员看 IPv4 / IPv6 两行；其他人看节点名称。鼠标悬停显示名称
-    const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}` : esc(n.name);
+    // 出口 IP 列：管理员看 IPv4 / IPv6 两行 + IP 更换次数；其他人看节点名称
+    const ipCell = admin ? `${esc(n.ip4 || n.ip || '—')}${n.ip6 ? `<br>${esc(n.ip6)}` : ''}<div class="ny-ipchg" data-f="ipchg">${ipChgHtml(n)}</div>` : esc(n.name);
     return `<tr data-id="${esc(n.id)}" class="${n.online ? '' : 'off'}">
       <td><span class="ny-st ${st}" data-tip="${esc(n.name + ' · ' + stateText(n))}">${ST_ICON[st]}</span></td>
       <td>${flagHtml(n.regionCode)}</td>
@@ -646,7 +656,8 @@ PAGES.probe = async view => {
     tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
     tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
     const ipCell = el.querySelector('.ny-ip');
-    if (ipCell) ipCell.dataset.tip = [n.ip4 || n.ip, n.ip6].filter(Boolean).join('\n') || n.name || '';
+    if (ipCell) ipCell.dataset.tip = ipTip(n);
+    if (admin) setH(el, 'ipchg', ipChgHtml(n));
     for (const k of ['cpu', 'mem', 'disk']) {
       const v = n[k] || 0;
       const b = $(`[data-f="${k}"] .ny-bar`, el);
@@ -828,8 +839,8 @@ async function nodeDetail(id, initRange = 'live') {
       <div><span>在线时长</span><b>${n.online ? fmtDur(n.uptime) : '离线，最后在线 ' + ago(n.lastSeen)}</b></div>
       <div><span>系统</span><b>${esc(n.os || '—')} · ${esc(n.arch || '')}</b></div>
       <div><span>处理器</span><b>${esc(n.cpuModel || '—')}</b></div>
-      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>
-      <div><span>IP 更换次数</span><b>${n.ipChanges || 0} 次${n.ipChangedAt ? ' · 最近 ' + ago(n.ipChangedAt) : ''}</b></div>`;
+      <div><span>${n.ip !== undefined ? '公网 IP' : '节点端版本'}</span><b>${esc(n.ip !== undefined ? (n.ip || '—') : (n.version || '—'))}</b></div>`;
+  // IP 更换次数已移到探针页的 IP 列 / IP 悬停提示
   const m = modal({
     title: n.name, wide: true, foot: false,
     body: `<div style="display:flex;gap:8px;align-items:center;margin:-4px 0 14px;flex-wrap:wrap">${flagHtml(n.regionCode)}<span class="pill ${{ ok: 'ok', warn: 'warn', bad: 'bad' }[nodeState(n)]}"><span class="dot ${nodeState(n)}"></span>${esc(stateText(n))}</span><span class="pill ${n.type === 'entry' ? 'pri' : 'vio'}">${esc(n.group)} · ${n.type === 'entry' ? '入口' : '出口'}</span>${n.region ? `<span class="pill">${esc(n.region)}</span>` : ''}<span class="sp" style="flex:1"></span><div class="seg" id="rg">${[['live', '实时'], ['1h', '1 小时'], ['24h', '24 小时']].map(([k, t]) => `<button data-r="${k}" class="${k === range ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -968,12 +979,11 @@ PAGES.rules = async view => {
     const list = rules.filter(r => !q || `${r.name} ${r.listenPort} ${r.targets.join(' ')} ${r.username}`.toLowerCase().includes(q));
     if (!list.length) { $('#tbl').innerHTML = `<div class="card empty">${icon('rules')}<div>${rules.length ? '没有匹配的规则' : '还没有转发规则，点击右上角「新建规则」'}</div></div>`; return; }
     const st = s => `<span class="pill ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn', paused: '', pending: 'pri' }[s.code] || ''}" title="${esc(s.text)}"><span class="dot ${{ ok: 'ok', error: 'bad', offline: 'bad', limited: 'warn' }[s.code] || ''}"></span>${esc(s.text.length > 14 ? s.text.slice(0, 14) + '…' : s.text)}</span>`;
-    $('#tbl').innerHTML = `<div class="tbl-wrap"><table class="nw"><thead><tr><th><input type="checkbox" id="ck-all"></th><th>名称</th>${showAll ? '<th>用户</th>' : ''}<th>入口</th><th>端口</th><th>出口</th><th>目标</th><th>已用流量</th><th>状态</th><th>操作</th></tr></thead><tbody>
+    $('#tbl').innerHTML = `<div class="tbl-wrap"><table class="nw"><thead><tr><th><input type="checkbox" id="ck-all"></th><th>名称</th>${showAll ? '<th>用户</th>' : ''}<th>入口</th><th>出口</th><th>目标</th><th>已用流量</th><th>状态</th><th>操作</th></tr></thead><tbody>
       ${list.map(r => `<tr data-id="${esc(r.id)}"><td><input type="checkbox" data-ck ${sel_.has(r.id) ? 'checked' : ''}></td>
         <td><div class="t1">${esc(r.name)}</div><div class="t2">#${esc(r.id)} · ${esc(r.protocol.toUpperCase())}</div></td>
         ${showAll ? `<td>${esc(r.username)}</td>` : ''}
-        <td><div class="t1">${esc(r.entryName)}</div><div class="t2">倍率 ${(r.entryMultiplier + (r.exitGroupId ? r.exitMultiplier : 0)).toFixed(2).replace(/\.?0+$/, '')}x</div></td>
-        <td><span class="pill pri mono" data-copy="${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}" style="cursor:pointer" title="点击复制">${esc(r.listenPort)}</span></td>
+        <td><div class="t1"><span class="entry-copy" data-copy="${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}" title="点击复制 ${esc((r.connectHost || '') + (r.connectHost ? ':' : '') + r.listenPort)}">${esc(r.entryName)}<span class="entry-port">:${esc(r.listenPort)}</span></span></div><div class="t2">倍率 ${(r.entryMultiplier + (r.exitGroupId ? r.exitMultiplier : 0)).toFixed(2).replace(/\.?0+$/, '')}x</div></td>
         <td>${r.exitGroupId ? `<span class="pill vio">${esc(r.exitName)}</span>` : '<span class="muted">直连</span>'}</td>
         <td class="mono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.targets.join('\n'))}">${esc(r.targets[0])}${r.targets.length > 1 ? ` <span class="muted">+${r.targets.length - 1}</span>` : ''}</td>
         <td><div class="num">${fmtBytes(r.trafficBytes)}</div><div class="t2">今日 ${fmtBytes(r.todayBytes)}</div></td>
