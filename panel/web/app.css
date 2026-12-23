@@ -832,3 +832,20 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
   .lg-card h2{font-size:23px!important;margin-bottom:20px!important}
   .lg .inp{height:46px!important}
 }
+
+/* 客户端探针（无出口 IP 列）：v4 / v6 / 速率三列等宽，整体排版均匀 */
+@media (min-width:861px){
+  .pfull .ny-tbl.tbl-user{table-layout:fixed;width:100%}
+  .pfull .ny-tbl.tbl-user th:nth-child(1),.pfull .ny-tbl.tbl-user td:nth-child(1){width:56px}
+  .pfull .ny-tbl.tbl-user th:nth-child(2),.pfull .ny-tbl.tbl-user td:nth-child(2),
+  .pfull .ny-tbl.tbl-user th:nth-child(3),.pfull .ny-tbl.tbl-user td:nth-child(3),
+  .pfull .ny-tbl.tbl-user th:nth-child(4),.pfull .ny-tbl.tbl-user td:nth-child(4){width:12%}
+  .pfull .ny-tbl.tbl-user th:nth-child(5),.pfull .ny-tbl.tbl-user td:nth-child(5){width:88px}
+  .pfull .ny-tbl.tbl-user th:nth-child(6),.pfull .ny-tbl.tbl-user td:nth-child(6){width:92px}
+  .pfull .ny-tbl.tbl-user th:nth-child(7),.pfull .ny-tbl.tbl-user td:nth-child(7),
+  .pfull .ny-tbl.tbl-user th:nth-child(8),.pfull .ny-tbl.tbl-user td:nth-child(8),
+  .pfull .ny-tbl.tbl-user th:nth-child(9),.pfull .ny-tbl.tbl-user td:nth-child(9){width:122px}
+  .pfull .ny-tbl.tbl-user th:nth-child(10),.pfull .ny-tbl.tbl-user td:nth-child(10){width:96px}
+  .pfull .ny-tbl.tbl-user td[data-f="rate"]{text-align:center}
+  .pfull .ny-tbl.tbl-user .ny-ops{gap:14px;justify-content:center}
+}

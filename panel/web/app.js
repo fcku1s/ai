@@ -603,7 +603,7 @@ PAGES.probe = async view => {
     <div class="ny-sum" id="sum"></div>
     <div class="ny-body">
       <div class="ny-chips" id="gchips"></div>
-      <table class="ny-tbl"><thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th>${admin ? '<th>出口 IP</th>' : ''}<th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table>
+      <table class="ny-tbl ${admin ? 'tbl-admin' : 'tbl-user'}"><thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th>${admin ? '<th>出口 IP</th>' : ''}<th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table>
     </div></div>`;
 
   const visible = () => snap.nodes.filter(n => S.probeGroup === 'all' || n.groupId === S.probeGroup);
