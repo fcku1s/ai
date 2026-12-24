@@ -1028,16 +1028,16 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .pfull .ny-tbl th{padding-left:10px;padding-right:10px}
 
 /* ======================= 总览改版：状态/峰值时段/24h 平均速度 ======================= */
-/* 状态条：连续色带，不分格、不一条一条断开；时间从左往右 */
-.on-bar{display:flex;gap:0;height:38px;align-items:stretch;border-radius:6px;overflow:hidden;background:var(--line)}
-.on-bar i{display:block;flex:1 1 0;min-width:0;height:100%!important;min-height:0!important;border-radius:0!important;background:var(--line);transition:filter .15s ease;position:relative}
-.on-bar i+i{margin-left:-1px}
+/* 状态条：超细竖条，从左往右按时间排列（左旧右新），纯色无条纹 */
+.on-bar{display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:center;gap:0;height:30px;overflow:visible;background:none;border-radius:0}
+.on-bar i{display:block;flex:0 0 1.5px;width:1.5px;min-width:0;height:100%!important;min-height:0!important;border-radius:1px!important;background:var(--line);transition:filter .15s ease;position:relative}
+.on-bar i::before{content:"";position:absolute;left:-3px;right:-3px;top:0;bottom:0}
 .on-bar i.ok{background:#3cc47a!important;box-shadow:none!important}
 .on-bar i.warn{background:#e2a63d!important;box-shadow:none!important}
 .on-bar i.bad{background:#ef5350!important;box-shadow:none!important}
 .on-bar i.na{background:var(--line)!important;opacity:.5!important}
-.on-bar i:hover{filter:brightness(1.14);transform:none!important}
-@media (max-width:900px){.on-bar{height:32px;border-radius:5px}}
+.on-bar i:hover{filter:brightness(1.18);transform:none!important}
+@media (max-width:900px){.on-bar{height:24px}}
 .dstat .progress{margin-top:10px}
 .dash-h.avg-h{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
 .peak-row{padding:11px 0}
