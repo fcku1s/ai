@@ -101,6 +101,10 @@ async function waitFor(fn, ms = 20000) {
   ok(await fakeIpChanges() === 1, 'IP 更换次数：IP 变化后变成 1');
   await fakeSync('198.51.100.8');
   ok(await fakeIpChanges() === 1, 'IP 更换次数：同一 IP 重复上报不会重复累加');
+  const dashDash = await admin.req('GET', '/api/dashboard');
+  const ipWho = (dashDash.nodeStats?.ipChanged || []).find(x => x.id === fakeId);
+  ok(!!ipWho && ipWho.name === 'IP 更换测试' && ipWho.count === 1, '总览 IP 更换次数显示是哪个节点更换的');
+  ok(ipWho?.from4 === '198.51.100.7' && ipWho?.to4 === '198.51.100.8', '总览记录最近一次 IP 更换前后的地址');
 
   // 探针 IP 显示开关：设备组默认显示（管理员可见），关闭后管理员也不显示；普通用户始终拿不到 IP
   const probeNode = async () => (await admin.req('GET', '/api/probe')).nodes.find(x => x.groupId === entryG.id);

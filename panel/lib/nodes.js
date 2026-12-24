@@ -205,10 +205,15 @@ async function agentSync(req, res) {
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
   // IP 更换次数：记录上一次的 IPv4 / IPv6，任一变化（首次记录不算）次数 +1
   const seen = node.ipSeen || (node.ipSeen = {});
+  const prev4 = seen.v4 || '', prev6 = seen.v6 || '';
   let ipMoved = false;
   if (L.ip4 && seen.v4 && L.ip4 !== seen.v4) ipMoved = true;
   if (L.ip6 && seen.v6 && L.ip6 !== seen.v6) ipMoved = true;
-  if (ipMoved) { node.ipChanges = (node.ipChanges || 0) + 1; node.ipChangedAt = now; }
+  if (ipMoved) {
+    node.ipChanges = (node.ipChanges || 0) + 1;
+    node.ipChangedAt = now;
+    node.ipLastChange = { at: now, from4: prev4, to4: L.ip4 || '', from6: prev6, to6: L.ip6 || '' };
+  }
   if ((L.ip4 && L.ip4 !== seen.v4) || (L.ip6 && L.ip6 !== seen.v6)) {
     if (L.ip4) seen.v4 = L.ip4;
     if (L.ip6) seen.v6 = L.ip6;

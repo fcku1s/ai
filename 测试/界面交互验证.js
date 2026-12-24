@@ -174,6 +174,7 @@ const ev = async (b, expr) => {
       barW: Math.round((document.querySelector('.on-bar i')?.getBoundingClientRect().width || 0) * 10) / 10,
       peaks: document.querySelectorAll('.peak-row').length,
       hasStatus: text.includes('状态'), hasPeak: text.includes('峰值时段'), hasAvg: text.includes('24 小时平均速度'),
+      hasIpWho: !!document.querySelector('#t-ipchg-who'),
       removed, okBg: getComputedStyle(document.querySelector('.on-bar i.ok')).backgroundImage,
     };
   })()`);
@@ -181,7 +182,7 @@ const ev = async (b, expr) => {
   // 悬停 24h 历史格（新加坡合并行第 10 格附近）
   await shot(b, '33-仪表盘-24小时浮窗.png', {
     url: null, full: false, wait: 0,
-    js: `(() => { const c = document.querySelectorAll('.on-row')[2].querySelector('.on-bar i.ok'); const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width/2, clientY: r.top + r.height/2 })); return document.querySelector('.on-tip.show')?.innerText; })()`,
+    js: `(() => { const c = document.querySelectorAll('.on-row')[0].querySelector('.on-bar i'); const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width/2, clientY: r.top + r.height/2 })); return document.querySelector('.on-tip.show')?.innerText; })()`,
   });
   console.log('合并行浮窗文本：', JSON.stringify(await ev(b, `document.querySelector('.on-tip.show')?.innerText`)));
   // 悬停近 30 天最后一根柱子

@@ -1328,8 +1328,9 @@ PAGES.dashboard = async view => {
     const rowStart = n.start || Math.ceil(Date.now() / slotMs) * slotMs - 48 * slotMs;
     const title = n.region || n.group || n.name || '';
     const sub = n.group && n.region && n.group !== n.region ? n.group : '';
+    const dotCls = !n.online ? 'bad' : buckets.some(v => v >= 0 && v < 0.99) ? 'warn' : 'ok';
     return `<div class="on-row" data-r="${r}">
-      <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
+      <div class="on-name"><span class="dot ${dotCls}"></span>${n.regionCode ? flagHtml(n.regionCode) : ''}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
       <div class="on-bar">${buckets.map((v, i) => {
         const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
@@ -1354,7 +1355,8 @@ PAGES.dashboard = async view => {
       const st = x.online ? tr('在线') : (x.lastSeen ? tr('离线') + ' · ' + ago(x.lastSeen) : tr('离线'));
       return `<div class="on-tip-node"><span class="dot ${x.online ? 'ok' : 'bad'}"></span><span class="on-tip-nm">${esc(nameOf(x))}</span><span class="on-tip-st ${x.online ? 'ok' : 'bad'}">${esc(st)}</span></div>`;
     }).join('');
-    return `<div class="on-tip-h">${flagHtml(row.regionCode)}<b>${esc(row.region || row.name || row.group || '')}</b>${row.group ? `<span>${esc(row.group)}</span>` : ''}</div>
+    const tipTitle = row.region || row.group || row.name || '';
+    return `<div class="on-tip-h">${row.regionCode ? flagHtml(row.regionCode) : ''}<b>${esc(tipTitle)}</b>${row.group && row.group !== tipTitle ? `<span>${esc(row.group)}</span>` : ''}</div>
       <div class="on-tip-time">${fmtSlot(from, slotMs)}</div>
       <div class="on-tip-state ${cls}"><i></i><span>${label}</span><b>${pct}</b></div>
       <div class="on-tip-sep"></div>
@@ -1393,12 +1395,20 @@ PAGES.dashboard = async view => {
     }).join('');
   };
   const stats = admin ? (d.nodeStats || {}) : {};
+  const ipWho = list => (list || []).map(x => `${esc(x.name)}${x.count > 1 ? ` ×${x.count}` : ''}`).join('、');
+  const ipWhoTitle = list => (list || []).map(x => {
+    const parts = [`${x.name}：${x.count} 次`];
+    if (x.lastAt) parts.push('最近 ' + ago(x.lastAt));
+    if (x.from4 && x.to4 && x.from4 !== x.to4) parts.push(`${x.from4} → ${x.to4}`);
+    if (x.from6 && x.to6 && x.from6 !== x.to6) parts.push(`${x.from6} → ${x.to6}`);
+    return parts.join('，');
+  }).join('\n');
   view.innerHTML = `<div class="dash">
     <div class="dash-stats ${admin ? 'six' : 'three'}">
       <div class="dstat"><div class="dstat-top"><span>今日流量</span><span class="dstat-ic">${icon('probe')}</span></div><b id="t-today">${fmtBytes(d.today)}</b></div>
       <div class="dstat"><div class="dstat-top"><span>昨日流量</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-yest">${fmtBytes(d.yesterday)}</b></div>
       <div class="dstat"><div class="dstat-top"><span>已用流量</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="progress"><i id="t-quota" style="width:${quota}%"></i></div></div>
-      ${admin ? `<div class="dstat"><div class="dstat-top"><span>IP 更换次数</span><span class="dstat-ic">${icon('nodes')}</span></div><b id="t-ipchg">${stats.ipChanges || 0}</b></div>
+      ${admin ? `<div class="dstat"><div class="dstat-top"><span>IP 更换次数</span><span class="dstat-ic">${icon('nodes')}</span></div><b id="t-ipchg">${stats.ipChanges || 0}</b><div class="dstat-sub" id="t-ipchg-who" title="${esc(ipWhoTitle(stats.ipChanged))}">${ipWho(stats.ipChanged) || '暂无'}</div></div>
       <div class="dstat"><div class="dstat-top"><span>补机次数</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-subcnt">${stats.subCount || 0}</b></div>
       <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b></div>` : ''}
     </div>
@@ -1541,6 +1551,12 @@ PAGES.dashboard = async view => {
     if (x.nodeStats) {
       const s = x.nodeStats;
       if ($('#t-ipchg')) $('#t-ipchg').textContent = s.ipChanges || 0;
+      if ($('#t-ipchg-who')) {
+        const who = ipWho(s.ipChanged) || '暂无';
+        const tip = ipWhoTitle(s.ipChanged);
+        const el = $('#t-ipchg-who');
+        if (el._v !== who) { el._v = who; el.innerHTML = who; el.title = tip; }
+      }
       if ($('#t-subcnt')) $('#t-subcnt').textContent = s.subCount || 0;
       if ($('#t-subavg')) $('#t-subavg').textContent = s.avgSubMs ? fmtDur(s.avgSubMs / 1000) : '—';
     }
