@@ -314,7 +314,11 @@ details.adv[open] summary{margin-bottom:12px}
 .ny-st.bad{background:var(--ny-bad);animation:blink 1.6s ease-in-out infinite}
 @keyframes blink{50%{opacity:.5}}
 .fl{display:inline-grid;place-items:center;width:46px;height:28px;border-radius:6px;background:var(--ny-flag);vertical-align:middle}
-.fl svg{width:20px;height:13px}
+.fl svg{width:20px;height:13px;display:block}
+/* 探针表格里的国旗统一缩小一点；底色用半透明灰，白底国旗也能看出同样大小 */
+.ny-tbl .fl{width:36px;height:22px;border-radius:5px;background:rgba(127,127,127,.22)}
+.ny-tbl .fl svg{width:18px;height:12px;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.16)}
+.ny-tbl .fl-t{font-size:10px}
 .fl-t{font:700 11px "Segoe UI",sans-serif;letter-spacing:.5px}
 .ny-bar{position:relative;width:118px;height:30px;border:1px solid var(--ny-bar);border-radius:6px;overflow:hidden;margin:0 auto}
 .ny-bar i{position:absolute;left:0;top:0;bottom:0;min-width:3px}
