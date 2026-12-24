@@ -123,12 +123,15 @@ const ev = async (b, expr) => {
   for (let i = 0; i < 60; i++) { await sleep(200); if (await fetch(BASE + '/api/public/info').then(r => r.ok).catch(() => false)) break; }
   await api('POST', '/api/auth/login', { username: 'admin', password: 'Admin12345x' });
   await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000 });
-  const G = (await api('POST', '/api/admin/device-groups', { name: '香港 BGP 入口', type: 'entry', multiplier: 1, connectHost: 'hk.danke.example', portMin: 20000, portMax: 40000, note: '三网优化 · 大带宽' })).group;
+  const G = (await api('POST', '/api/admin/device-groups', { name: '海外', type: 'entry', multiplier: 1, connectHost: 'hk.danke.example', portMin: 20000, portMax: 40000, note: '三网优化 · 大带宽' })).group;
+  const G2 = (await api('POST', '/api/admin/device-groups', { name: 'TW', type: 'exit', multiplier: 1, connectHost: 'tw.danke.example', portMin: 20000, portMax: 40000, note: '' })).group;
 
   const hk = await syncNode('香港 HKT 01', G.token, '香港', 'HK', 1, true);
   const sgOld = await syncNode('新加坡 SG-01', G.token, '新加坡', 'SG', 2, true);
   const sgNew = await syncNode('新加坡 SG-02', G.token, '新加坡', 'SG', 3, true);
   const kr = await syncNode('韩国 首尔', G.token, '韩国', 'KR', 4, true);
+  const tw1 = await syncNode('TW-01', G2.token, '台湾', 'TW', 5, true);
+  const tw2 = await syncNode('TW-02', G2.token, '台湾', 'TW', 6, true);
 
   // 香港：6 小时前掉线 45 分钟，其余在线；8 小时前有一段晚高峰
   seedHistory(hk, { online: true, base: 24e6, peak: [480, 530], onlineAt: m => (m >= 360 && m <= 404 ? 0 : 1) });
@@ -137,18 +140,25 @@ const ev = async (b, expr) => {
   seedHistory(sgNew, { online: true, base: 18e6, peak: [600, 650], onlineAt: m => (m >= 960 ? 1 : 0) });
   // 韩国：全天离线
   seedHistory(kr, { online: false, base: 0, onlineAt: () => 0 });
+  // TW：两台同地区节点合并为一行，均在线
+  seedHistory(tw1, { online: true, base: 12e6, peak: [700, 750] });
+  seedHistory(tw2, { online: true, base: 8e6 });
   // 保持在线节点心跳，避免验证期间超过 8 秒被判离线
   const core = require(path.join(ROOT, 'panel/lib/nodes'));
-  const keep = setInterval(() => { core.live.get(hk).lastSeen = Date.now(); core.live.get(sgNew).lastSeen = Date.now(); }, 2000);
+  const keep = setInterval(() => { for (const id of [hk, sgNew, tw1, tw2]) core.live.get(id).lastSeen = Date.now(); }, 2000);
   keep.unref();
 
   const b = await browser();
   await shot(b, '31-登录页-中文.png', { url: BASE + '/?theme=dark#/login', full: false, wait: 2200 });
+  const loginCheck = await ev(b, `(() => { const c = document.querySelector('.lg-card').getBoundingClientRect(); const lg = document.querySelector('.lg'); return { cardW: Math.round(c.width), cardH: Math.round(c.height), position: getComputedStyle(lg).position, htmlOverflow: getComputedStyle(document.documentElement).overflow, docH: document.documentElement.scrollHeight, innerH: innerHeight }; })()`);
+  console.log('登录页检查：', JSON.stringify(loginCheck));
   await b.send('Page.navigate', { url: 'about:blank' });
   await b.send('Network.setCookie', { name: cookie.slice(0, cookie.indexOf('=')), value: cookie.slice(cookie.indexOf('=') + 1), url: BASE });
   await shot(b, '32-仪表盘-24小时竖条.png', { url: BASE + '/?theme=light#/dashboard', wait: 3200 });
   const check = await ev(b, `(() => {
     const rows = [...document.querySelectorAll('.on-row')];
+    const text = document.body.innerText;
+    const removed = ['今日 00:00 至今', '昨日全天', '额度 不限', '节点出口 IP 变动次数', '同地区新节点替换旧节点', '从离线到补机上线', '（全站）', '每格 30 分钟', '今日流量排行'].filter(t => text.includes(t));
     return {
       rows: rows.length,
       names: rows.map(r => r.querySelector('.on-title')?.textContent + '|' + (r.querySelector('.on-grp')?.textContent || '')),
@@ -156,6 +166,8 @@ const ev = async (b, expr) => {
       badBars: document.querySelectorAll('.on-bar i.bad').length,
       warnBars: document.querySelectorAll('.on-bar i.warn').length,
       peaks: document.querySelectorAll('.peak-row').length,
+      hasStatus: text.includes('状态'), hasPeak: text.includes('峰值时段'), hasAvg: text.includes('24 小时平均速度'),
+      removed, okBg: getComputedStyle(document.querySelector('.on-bar i.ok')).backgroundImage,
     };
   })()`);
   console.log('仪表盘检查：', JSON.stringify(check));
@@ -170,6 +182,8 @@ const ev = async (b, expr) => {
     url: null, full: false, wait: 0,
     js: `(() => { const cv = document.querySelector('#bars canvas'); const r = cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: r.right - 18, clientY: r.top + r.height/2 })); return !!document.querySelector('#bars .tip.show'); })()`,
   });
+  const barsClosed = await ev(b, `(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return !document.querySelector('#bars .tip.show'); })()`);
+  console.log('30 天浮窗点击外部关闭：', barsClosed);
   // 英文切换
   await shot(b, '35-仪表盘-英文.png', { url: null, full: true, wait: 0, js: `document.querySelector('#lang-btn').click()` });
   const enCheck = await ev(b, `(() => {
@@ -219,9 +233,52 @@ const ev = async (b, expr) => {
   await shot(b, '40-探针首页链接.png', { url: BASE + '/probe.html?theme=light', wait: 2500, full: false });
   const probeHome = await ev(b, `(() => { const a = document.querySelector('.pfull-title'); return a ? { text: a.textContent.trim(), href: a.getAttribute('href') } : null; })()`);
   console.log('探针首页链接：', JSON.stringify(probeHome));
+  const probeCheck = await ev(b, `(() => {
+    const secs = [...document.querySelectorAll('.ny-gsec')];
+    return {
+      sections: secs.length,
+      heads: secs.map(s => (s.querySelector('.ny-ghead')?.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 80)),
+      rows: secs.map(s => s.querySelectorAll('tbody tr').length),
+      headAboveTable: secs.every(s => { const h = s.querySelector('.ny-ghead'), t = s.querySelector('.ny-body'); return h && t && h.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 1; }),
+      oldTable: !!document.querySelector('#tb'), oldChips: !!document.querySelector('#gchips'),
+    };
+  })()`);
+  console.log('探针分组上下排列检查：', JSON.stringify(probeCheck));
+  // 节点详情：实时 / 1 小时 / 24 小时
+  await ev(b, `(() => { const tr = document.querySelector('#glist tr[data-id="${hk}"]'); tr.querySelector('[data-a="info"]').click(); })()`);
+  await sleep(1400);
+  const detail = async (label, file) => {
+    const info = await ev(b, `(() => { const w = document.querySelector('#dc'); return { sum: document.querySelector('#d-sum')?.innerText.replace(/\\s+/g, ' ').trim(), range: document.querySelector('#d-range')?.innerText.replace(/\\s+/g, ' ').trim(), axis: w?._geo?.timeAxis, points: w?._geo?.n }; })()`);
+    console.log(`节点详情-${label}：`, JSON.stringify(info));
+    await shot(b, file, { url: null, full: false, wait: 0 });
+  };
+  await detail('实时', '43-节点详情-实时.png');
+  await ev(b, `document.querySelector('#rg button[data-r="1h"]').click()`);
+  await sleep(600);
+  await detail('1 小时', '44-节点详情-1小时.png');
+  await ev(b, `document.querySelector('#rg button[data-r="24h"]').click()`);
+  await sleep(600);
+  await detail('24 小时', '45-节点详情-24小时.png');
+  await ev(b, `document.querySelector('.modal-h [data-x]')?.click()`);
+  // 系统设置：探针排序方式
+  await shot(b, '46-系统设置-探针排序.png', { url: BASE + '/?theme=light#/settings', wait: 2200, full: false });
+  const settingsCheck = await ev(b, `(() => { const s = document.querySelector('[name=probeSort]'); return { exists: !!s, value: s?.value, options: s ? [...s.options].map(o => o.textContent) : [] }; })()`);
+  console.log('设置排序检查：', JSON.stringify(settingsCheck));
+  await ev(b, `(() => { const s = document.querySelector('[name=probeSort]'); s.value = 'speed'; document.querySelector('#sf').requestSubmit(); })()`);
+  await sleep(1200);
+  const sortSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => j.settings.probeSort)`);
+  console.log('探针排序已保存：', sortSaved);
+  await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000, probeSort: 'default' });
   // 英文登录页
   await b.send('Network.clearBrowserCookies');
   await shot(b, '41-登录页-英文.png', { url: BASE + '/?theme=dark#/login', wait: 2200, full: false });
+  // 手机登录页（中文）
+  await ev(b, `localStorage.setItem('dk_lang', 'zh')`);
+  await b.send('Page.reload');
+  await sleep(1800);
+  await shot(b, '47-手机版登录页.png', { url: null, w: 390, h: 844, mobile: true, wait: 0, full: false });
+  const mLogin = await ev(b, `(() => { const c = document.querySelector('.lg-card').getBoundingClientRect(); const lg = document.querySelector('.lg'); return { cardW: Math.round(c.width), cardH: Math.round(c.height), top: Math.round(c.top), bottom: Math.round(c.bottom), position: getComputedStyle(lg).position, docH: document.documentElement.scrollHeight, innerH: innerHeight, scrollY: scrollY }; })()`);
+  console.log('手机登录页检查：', JSON.stringify(mLogin));
   console.log('运行时错误：', JSON.stringify(b.errors));
   b.close();
   try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}

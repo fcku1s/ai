@@ -333,10 +333,21 @@ function probeNodes(viewer, withHist) {
     if (withHist && L) item.hist = L.hist.slice(-240);
     list.push(item);
   }
-  // 固定顺序（按分组、名称），掉线时行不跳动，方便盯着看
-  list.sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN'));
+  // 探针排序：可在「系统设置 → 探针排序方式」中调整；默认按分组、名称，掉线时行不跳动
+  const mode = db.settings.probeSort || 'default';
+  const byGroup = (a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN');
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.group).localeCompare(String(b.group), 'zh-CN');
+  const total = x => (x.up || 0) + (x.down || 0);
+  const traffic = x => (x.txTotal || 0) + (x.rxTotal || 0);
+  if (mode === 'online') list.sort((a, b) => Number(b.online) - Number(a.online) || byGroup(a, b));
+  else if (mode === 'speed') list.sort((a, b) => total(b) - total(a) || byGroup(a, b));
+  else if (mode === 'traffic') list.sort((a, b) => traffic(b) - traffic(a) || byGroup(a, b));
+  else if (mode === 'cpu') list.sort((a, b) => (b.cpu || 0) - (a.cpu || 0) || byGroup(a, b));
+  else if (mode === 'name') list.sort(byName);
+  else list.sort(byGroup);
   return list;
 }
+const PROBE_SORTS = ['default', 'online', 'speed', 'traffic', 'cpu', 'name'];
 function probeSnapshot(viewer, withHist) {
   const nodes = probeNodes(viewer, withHist);
   const on = nodes.filter(n => n.online);
@@ -454,6 +465,6 @@ function start() {
 
 module.exports = {
   agentSync, agentAuth, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag, requestDiag,
-  probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE,
+  probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE, PROBE_SORTS,
   get rev() { return rev; },
 };

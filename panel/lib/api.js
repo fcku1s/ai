@@ -223,23 +223,31 @@ function nodeOnline24(nodes) {
     if (row.nodes.length > 1) row.name = row.region || row.regionCode || row.group;
     return row;
   });
-  return out.sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.regionCode || a.region).localeCompare(String(b.regionCode || b.region), 'zh-CN'));
+  const sev = row => !row.online ? 0 : row.buckets.some(v => v >= 0 && v < 0.99) ? 1 : 2;
+  return out.sort((a, b) => sev(a) - sev(b) || String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.regionCode || a.region).localeCompare(String(b.regionCode || b.region), 'zh-CN'));
 }
 
-// 节点日常高峰期：取近 24 小时分钟级速率，以最高速率为中心，找出连续 ≥60% 高峰速率的时段
+// 节点 24 小时峰值时段 + 24 小时平均速度：取近 24 小时分钟级速率
 function nodePeaks(nodes) {
   const now = Date.now(), from = now - 24 * 3600e3;
   return nodes.map(n => {
-    const mins = (core.nodeMinutes(n.id) || [])
+    const all = (core.nodeMinutes(n.id) || [])
       .filter(x => x.t >= from && x.t <= now)
       .map(x => ({ ...x, total: (x.up || 0) + (x.down || 0) }))
-      .filter(x => x.total > 0)
       .sort((a, b) => a.t - b.t);
     const g = db().deviceGroups[n.groupId];
     const base = {
       id: n.id, name: n.name, region: n.region || '', regionCode: n.regionCode || '',
-      groupId: n.groupId || '', group: g?.name || '', online: core.isOnline(n.id), peak: null,
+      groupId: n.groupId || '', group: g?.name || '', online: core.isOnline(n.id), peak: null, avg: null,
     };
+    if (!all.length) return base;
+    const sumUp = all.reduce((s, x) => s + (x.up || 0), 0), sumDown = all.reduce((s, x) => s + (x.down || 0), 0);
+    const onlinePts = all.filter(x => (x.on ?? 1) >= 0.5).length;
+    base.avg = {
+      speedBps: (sumUp + sumDown) / all.length, up: sumUp / all.length, down: sumDown / all.length,
+      samples: all.length, onlineRatio: onlinePts / all.length,
+    };
+    const mins = all.filter(x => x.total > 0);
     if (!mins.length) return base;
     let peakIdx = 0;
     for (let i = 1; i < mins.length; i++) if (mins[i].total > mins[peakIdx].total) peakIdx = i;
@@ -251,7 +259,7 @@ function nodePeaks(nodes) {
     base.peak = {
       start, end, durationMs: end - start,
       speedBps: peak.total, up: peak.up || 0, down: peak.down || 0,
-      minutes: hi - lo + 1,
+      minutes: hi - lo + 1, share: (hi - lo + 1) / all.length,
     };
     return base;
   }).sort((a, b) => (b.peak?.speedBps || 0) - (a.peak?.speedBps || 0));
@@ -773,6 +781,10 @@ route('PUT', '/api/admin/settings', 'admin', async ctx => {
   s.defaultPortMin = U.int(b.defaultPortMin, { name: '默认端口下限', min: 1, max: 65535, def: 10000 });
   s.defaultPortMax = U.int(b.defaultPortMax, { name: '默认端口上限', min: 1, max: 65535, def: 60000 });
   if (s.defaultPortMin > s.defaultPortMax) throw new HttpError(400, '端口下限不能大于上限');
+  const sort = String(b.probeSort || s.probeSort || 'default');
+  if (!core.PROBE_SORTS.includes(sort)) throw new HttpError(400, '不支持的探针排序方式');
+  s.probeSort = sort;
+  core.bumpRev();
   store.audit(ctx.user, '修改站点设置', '', ctx.ip);
   return { settings: s };
 });

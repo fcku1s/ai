@@ -38,6 +38,8 @@ const EN = {
   '管理员': 'Admin', '普通用户': 'User', '所有用户': 'All users', '不限': 'Unlimited', '永久': 'Never',
   '登录': 'Sign in', '登录控制台': 'Sign in to console', '欢迎回来，请输入账号信息': 'Welcome back. Enter your account details.',
   '用户名': 'Username', '密码': 'Password', '两步验证码': 'Two-factor code',
+  '未登录': 'Signed out', '请输入账号信息': 'Enter your account details', '显示密码': 'Show password', '隐藏密码': 'Hide password',
+  '6 位数字': '6 digits', '端到端加密隧道 · 实时节点探针 · 24 小时在线监控': 'Encrypted tunnels · Live node probe · 24h monitoring',
   '请打开身份验证器 App 查看': 'Open your authenticator app to view the code', '6 位数字': '6-digit code',
   '查看公开探针': 'View public probe', '更快的中转，': 'Faster relay,', '看得见': 'visible', '的带宽。': ' bandwidth.',
   '端到端加密隧道、实时节点探针与 24 小时在线监控。每一次转发都清晰可见。': 'End-to-end encrypted tunnels, real-time node probes, and 24/7 uptime monitoring. Every byte is visible.',
@@ -51,7 +53,7 @@ const EN = {
   '从离线到补机上线': 'Offline → online', '节点 24 小时在线情况': '24-hour node uptime',
   '每格 30 分钟 · 绿色为在线 · 红色为掉线': '30 min per cell · green online · red offline',
   '每格 30 分钟 · 绿色为在线': '30 min per cell · green online', '暂无节点': 'No nodes', '暂无': 'None',
-  '节点日常高峰期': 'Daily peak hours', '近 24 小时': 'Last 24 hours', '今日流量排行': "Today's traffic ranking",
+  '节点日常高峰期': 'Daily peak hours', '峰值时段': 'Peak hours', '24 小时平均速度': '24h average speed', '持续': 'Duration', '暂无数据': 'No data', '近 24 小时': 'Last 24 hours', '今日流量排行': "Today's traffic ranking",
   '近 30 天流量': '30-day traffic', '全站每日流量': 'Site-wide daily traffic', '账户每日流量': 'Account daily traffic',
   '近 30 天占比': 'Share of 30 days', '无数据': 'No data', '在线': 'Online', '部分在线': 'Partial', '掉线': 'Offline',
   '当前离线': 'Offline now', '当前在线': 'Online now', '离线': 'Offline', '暂无流量数据': 'No traffic data',
@@ -62,6 +64,7 @@ const EN = {
   '24 小时曲线': '24-hour chart', '详情': 'Details', '卸载探针': 'Uninstall probe', '删除所有离线服务器': 'Delete all offline nodes',
   '节点离线': 'Node offline', '实时上传 ↑': 'Live upload ↑', '实时下载 ↓': 'Live download ↓', '累计上传': 'Total upload', '累计下载': 'Total download',
   '近 1 小时在线情况': 'Last 1 hour uptime', '无掉线': 'No drops', '60 分钟前': '60 min ago', '现在': 'Now',
+  '平均速度': 'Average speed', '峰值速度': 'Peak speed', '时间范围': 'Time range', '个数据点': 'samples', '平均上传 ↑': 'Avg upload ↑', '平均下载 ↓': 'Avg download ↓', '在线率': 'Uptime',
   '数据积累中…': 'Collecting data…', '核': 'cores', '个服务器在线': 'nodes online', '个服务器离线': 'nodes offline',
   '共': 'Total', '个服务器': 'nodes', '该分组没有服务器': 'No nodes in this group',
   '还没有节点接入。在「设备组 → 对接」复制安装命令到服务器执行即可。': 'No nodes connected yet. Copy the install command from "Device Groups → Connect" and run it on your server.',
@@ -126,6 +129,9 @@ const EN = {
   '公开探针（未登录也能查看节点状态，不显示 IP）': 'Public probe (anyone can view node status; IPs hidden)',
   '节点端自动更新（面板升级后节点自动拉取新版本并校验 SHA-256）': 'Auto-update nodes (pull new version and verify SHA-256 after panel upgrade)',
   '保存设置': 'Save settings', '当前节点端 SHA-256': 'Current agent SHA-256', '安全': 'Security', '时间': 'Time', '系统': 'System',
+  '探针排序方式': 'Probe sort order', '决定探针页服务器与分组的排列顺序': 'Controls the order of nodes and groups on the probe page.',
+  '分组 → 名称（默认）': 'Group → name (default)', '在线优先': 'Online first', '实时速率从高到低': 'Live speed, high to low',
+  '累计流量从高到低': 'Total traffic, high to low', 'CPU 使用率从高到低': 'CPU usage, high to low', '名称 A → Z': 'Name A → Z',
   '暂无记录': 'No records', '已暂停': 'Paused', '已启用': 'Enabled', '已删除': 'Deleted', '请先勾选规则': 'Select rules first',
   '请先勾选要导出的规则': 'Select rules to export first', '批量': 'Batch', '请先在「设备组」中创建入口组': 'Create an entry group in "Device Groups" first',
   '暂无可用入口，请联系管理员': 'No entry group available. Contact an administrator.', '地区': 'Region', '地区代码': 'Region code',
@@ -415,6 +421,9 @@ const I = {
   box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="m3 3 18 18"/><path d="M10.6 5.2A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.4 10.4 0 0 0 4.3-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   logo: '<path d="M7 15V5m0 0L3.5 8.5M7 5l3.5 3.5M17 9v10m0 0-3.5-3.5M17 19l3.5-3.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
 };
 const icon = (n, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${I[n]}</svg>`;
@@ -513,7 +522,10 @@ function drawChart(cv, series, opt = {}) {
   if (n < 2) return null;
   const max = opt.max || niceMax(Math.max(...series.flatMap(s => s.data), 0) * 1.12);
   const cw = w - P.l - P.r, ch = h - P.t - P.b;
-  const X = i => P.l + (i / (n - 1)) * cw, Y = v => P.t + ch - (Math.max(0, v) / max) * ch;
+  const timeAxis = !!(opt.timeAxis && Array.isArray(opt.times) && opt.times.length > 1);
+  const t0 = timeAxis ? opt.times[0] : 0, t1 = timeAxis ? opt.times[opt.times.length - 1] : 0;
+  const X = i => timeAxis ? P.l + ((opt.times[i] - t0) / Math.max(1, t1 - t0)) * cw : P.l + (i / (n - 1)) * cw;
+  const Y = v => P.t + ch - (Math.max(0, v) / max) * ch;
   if (opt.grid) {
     const gridC = C('grid'), axisC = C('axis');
     ctx.font = '11.5px Cambria, Georgia, serif';
@@ -530,7 +542,13 @@ function drawChart(cv, series, opt = {}) {
       ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = axisC;
       const k = Math.max(2, Math.min(6, Math.floor(cw / 110)));
       for (let j = 0; j <= k; j++) {
-        const i = Math.round((j / k) * (n - 1));
+        let i;
+        if (timeAxis) {
+          const target = t0 + (j / k) * (t1 - t0);
+          i = 0;
+          let best = Infinity;
+          for (let q = 0; q < opt.times.length; q++) { const dd = Math.abs(opt.times[q] - target); if (dd < best) { best = dd; i = q; } }
+        } else i = Math.round((j / k) * (n - 1));
         const t = opt.times[i];
         if (!t) continue;
         const d = new Date(t);
@@ -542,7 +560,7 @@ function drawChart(cv, series, opt = {}) {
   }
   for (const s of series) {
     const off = n - s.data.length;
-    const pts = s.data.map((v, i) => [X(i + off), Y(v)]);
+    const pts = timeAxis ? s.data.map((v, i) => [X(i), Y(v)]) : s.data.map((v, i) => [X(i + off), Y(v)]);
     if (pts.length < 2) continue;
     const g = ctx.createLinearGradient(0, P.t, 0, P.t + ch);
     g.addColorStop(0, s.color + (s.fillA || '55'));
@@ -567,13 +585,13 @@ function drawChart(cv, series, opt = {}) {
     ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, P.t); ctx.lineTo(Math.round(x) + .5, P.t + ch); ctx.stroke();
     ctx.setLineDash([]);
     for (const s of series) {
-      const off = n - s.data.length, v = s.data[opt.hoverIdx - off];
+      const off = n - s.data.length, v = timeAxis ? s.data[opt.hoverIdx] : s.data[opt.hoverIdx - off];
       if (v == null) continue;
       ctx.beginPath(); ctx.arc(x, Y(v), 4.5, 0, 7); ctx.fillStyle = panelC; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = s.color; ctx.stroke();
     }
   }
-  return { n, X, P, cw };
+  return { n, X, P, cw, timeAxis, times: opt.times, t0, t1 };
 }
 // 给图表加悬停提示
 function hoverable(wrap, draw, tipHtml) {
@@ -581,12 +599,18 @@ function hoverable(wrap, draw, tipHtml) {
   tip.className = 'tip';
   wrap.append(tip);
   const cv = $('canvas', wrap);
-  cv.addEventListener('mousemove', e => {
+  const onMove = e => {
     const g = wrap._geo;
     if (!g) return;
     const r = cv.getBoundingClientRect();
     const x = e.clientX - r.left;
-    const i = Math.max(0, Math.min(g.n - 1, Math.round(((x - g.P.l) / g.cw) * (g.n - 1))));
+    let i;
+    if (g.timeAxis && g.times) {
+      const target = g.t0 + Math.max(0, Math.min(1, (x - g.P.l) / g.cw)) * (g.t1 - g.t0);
+      i = 0;
+      let best = Infinity;
+      for (let q = 0; q < g.times.length; q++) { const dd = Math.abs(g.times[q] - target); if (dd < best) { best = dd; i = q; } }
+    } else i = Math.max(0, Math.min(g.n - 1, Math.round(((x - g.P.l) / g.cw) * (g.n - 1))));
     wrap._hover = i;
     draw();
     tip.innerHTML = tipHtml(i);
@@ -594,8 +618,11 @@ function hoverable(wrap, draw, tipHtml) {
     const tx = g.X(i) + 14, tw = tip.offsetWidth;
     tip.style.left = (tx + tw > r.width ? g.X(i) - tw - 14 : tx) + 'px';
     tip.style.top = '8px';
-  });
-  cv.addEventListener('mouseleave', () => { wrap._hover = null; tip.classList.remove('show'); draw(); });
+  };
+  cv.addEventListener('pointermove', onMove);
+  cv.addEventListener('pointerdown', onMove);
+  cv.addEventListener('pointerleave', () => { wrap._hover = null; tip.classList.remove('show'); draw(); });
+  cv.addEventListener('pointercancel', () => { wrap._hover = null; tip.classList.remove('show'); draw(); });
 }
 
 /* ---------------- 数字滚动动画 ---------------- */
@@ -635,7 +662,7 @@ function cleanup() {
   if (S.visFn) { document.removeEventListener('visibilitychange', S.visFn); S.visFn = null; }
   if (S.tipCleanup) { try { S.tipCleanup(); } catch {} S.tipCleanup = null; }
   window.onresize = null;
-  document.documentElement.classList.remove('nav-open');
+  document.documentElement.classList.remove('nav-open', 'lg-lock');
   document.body.classList.remove('nav-open');
   $$('.modal-bg, .menu, .ptip, .on-tip, #exp-ov, #cbar').forEach(el => el.remove());
 }
@@ -705,49 +732,62 @@ window.addEventListener('hashchange', route);
 /* ---------------- 登录 ---------------- */
 function renderLogin() {
   document.title = `${LANG === 'en' ? 'Sign in' : '登录'} · ${S.info.siteName}`;
+  document.body.dataset.page = 'login';
+  document.documentElement.classList.add('lg-lock');
   app.innerHTML = `<div class="lg">
-    <div class="lg-bg" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="lg-top">
+    <div class="lg-bg" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
+    <header class="lg-top">
       <b class="lg-brand"><img src="/logo.png" alt=""><span>${esc(S.info.siteName)}</span></b>
       <div class="lg-top-r">
-        <button class="btn ghost lang-btn lg-lang" title="Language / 语言">${LANG === 'en' ? '中' : 'EN'}</button>
-        <button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
+        <span class="lg-status"><i></i>${tr('未登录')}</span>
+        <button class="lg-ib lg-lang" title="Language / 语言">${LANG === 'en' ? '中' : 'EN'}</button>
+        <button class="lg-ib lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
       </div>
-    </div>
-    <div class="lg-main">
-      <section class="lg-hero">
-        <div class="lg-kicker"><i></i>DANKE RELAY · CONTROL PANEL</div>
-        <h1>${tr('更快的中转，')}<br><em>${tr('看得见')}</em>${tr('的带宽。')}</h1>
-        <p>${tr('端到端加密隧道、实时节点探针与 24 小时在线监控。每一次转发都清晰可见。')}</p>
-        <div class="lg-feats">
-          <div><span>01</span><b>0-RTT</b><small>${tr('预连接隧道')}</small></div>
-          <div><span>02</span><b>AEAD</b><small>${tr('端到端加密')}</small></div>
-          <div><span>03</span><b>24H</b><small>${tr('在线监控')}</small></div>
-        </div>
-      </section>
-      <div class="lg-card">
-        <div class="lg-card-h"><span class="lg-kicker">SIGN IN</span><h2>${tr('登录控制台')}</h2><p>${tr('欢迎回来，请输入账号信息')}</p></div>
+    </header>
+    <main class="lg-stage">
+      <section class="lg-card">
+        <div class="lg-card-h"><h2>${tr('登录')}</h2></div>
         <form id="lf" autocomplete="on">
-          <div id="step1">${field(tr('用户名'), inp('username', '', 'autocomplete="username" required maxlength="64"'))}
-          ${field(tr('密码'), inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
-          <div id="step2" class="hide">${field(tr('两步验证码'), inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), tr('请打开身份验证器 App 查看'))}</div>
-          <button class="btn pri lg-btn" type="submit">${tr('登录')}</button>
-          ${S.info.publicProbe ? `<a class="btn ghost lg-btn" href="/probe.html">${tr('查看公开探针')}</a>` : ''}
+          <div id="step1">
+            <div class="lg-field"><span class="lg-ico">${icon('me')}</span><input class="lg-inp" name="username" autocomplete="username" required maxlength="64" placeholder="${tr('用户名')}" aria-label="${tr('用户名')}"></div>
+            <div class="lg-field"><span class="lg-ico">${icon('lock')}</span><input class="lg-inp" name="password" type="password" autocomplete="current-password" required maxlength="128" placeholder="${tr('密码')}" aria-label="${tr('密码')}"><button type="button" class="lg-eye" id="eye" title="${tr('显示密码')}" aria-label="${tr('显示密码')}">${icon('eye')}</button></div>
+          </div>
+          <div id="step2" class="hide">
+            <div class="lg-field"><span class="lg-ico">${icon('lock')}</span><input class="lg-inp" name="totp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="${tr('两步验证码')}" aria-label="${tr('两步验证码')}"></div>
+            <div class="lg-hint">${tr('请打开身份验证器 App 查看')}</div>
+          </div>
+          <div class="lg-actions">
+            <button class="lg-submit" type="submit">${tr('登录')}</button>
+            ${S.info.publicProbe ? `<a class="lg-link" href="/probe.html">${tr('查看公开探针')}</a>` : `<span class="lg-note">${tr('请输入账号信息')}</span>`}
+          </div>
         </form>
-      </div>
-    </div>
+        <div class="lg-card-f">${tr('端到端加密隧道 · 实时节点探针 · 24 小时在线监控')}</div>
+      </section>
+    </main>
   </div>`;
   $('.lg-theme').onclick = toggleTheme;
   $('.lg-lang').onclick = toggleLang;
+  const pwd = $('[name=password]', app), eye = $('#eye', app);
+  eye.onclick = () => {
+    const show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    eye.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    eye.title = tr(show ? '隐藏密码' : '显示密码');
+    pwd.focus();
+  };
 
   const f = $('#lf');
   f.onsubmit = async e => {
     e.preventDefault();
-    const b = formData(f), btn = $('button[type=submit]', f);
+    const b = formData(f), btn = $('.lg-submit', f);
     btn.disabled = true;
     try {
       const r = await api('/api/auth/login', 'POST', b);
-      if (r.needTotp) { $('#step2').classList.remove('hide'); $('[name=totp]', f).focus(); return; }
+      if (r.needTotp) {
+        $('#step2').classList.remove('hide');
+        const t = $('[name=totp]', f); t.required = true; t.focus();
+        return;
+      }
       await loadMe();
       location.hash = '#/dashboard';
       route();
@@ -920,10 +960,7 @@ PAGES.probe = async view => {
   view.innerHTML = `<div class="ny">
     <div class="ny-tabs"><span>分组</span><div id="gtabs"></div></div>
     <div class="ny-sum" id="sum"></div>
-    <div class="ny-body">
-      <div class="ny-chips" id="gchips"></div>
-      <table class="ny-tbl ${admin ? 'tbl-admin' : 'tbl-user'}"><thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th>${admin ? '<th>出口 IP</th>' : ''}<th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead><tbody id="tb"></tbody></table>
-    </div></div>`;
+    <div id="glist"></div></div>`;
 
   const visible = () => snap.nodes.filter(n => S.probeGroup === 'all' || n.groupId === S.probeGroup);
   const tabs = () => { $('#gtabs').innerHTML = [['all', '所有'], ...groups].map(([id, name]) => `<button class="${S.probeGroup === id ? 'on' : ''}" data-g="${esc(id)}">${esc(name)}</button>`).join(''); };
@@ -961,7 +998,7 @@ PAGES.probe = async view => {
   const shortT = t => t ? new Date(t).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
   // 每次收到新数据直接显示（不做插值动画），与之前的探针显示方式一致
   const update = n => {
-    const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
+    const el = $(`#glist tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
     setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
     setH(el, 'uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">${LANG === 'en' ? 'Offline' : '离线'}</span>`);
@@ -1002,23 +1039,36 @@ PAGES.probe = async view => {
     const db = $('[data-a="del"]', el);
     if (db) db.hidden = !!n.online;
   };
+  const groupSpeedHtml = id => {
+    const ns = snap.nodes.filter(n => n.groupId === id && n.online);
+    const up = ns.reduce((s, n) => s + (n.up || 0), 0), down = ns.reduce((s, n) => s + (n.down || 0), 0);
+    return `<span>${SVG_UP}${nyRate(up)}</span><span>${SVG_DOWN}${nyRate(down)}</span>`;
+  };
+  const tableHead = `<thead><tr><th>状态</th><th>v4 地区</th><th>v6 地区</th>${admin ? '<th>出口 IP</th>' : ''}<th>速率</th><th>开机时长</th><th>流量</th><th>CPU</th><th>RAM</th><th>存储</th><th>操作</th></tr></thead>`;
   let sig = '';
   function render(force) {
-    const list = visible(), on = list.filter(n => n.online).length;
+    const gs = S.probeGroup === 'all' ? groups : groups.filter(([id]) => id === S.probeGroup);
+    const list = gs.flatMap(([id]) => snap.nodes.filter(n => n.groupId === id));
+    const on = list.filter(n => n.online).length;
     const gname = S.probeGroup === 'all' ? (LANG === 'en' ? 'All groups' : '所有分组') : (groups.find(([id]) => id === S.probeGroup)?.[1] || '');
     $('#sum').innerHTML = LANG === 'en'
       ? `${esc(gname)}: ${list.length} nodes, ${on} online${list.length - on ? `, <span class="ny-off">${list.length - on} offline</span>` : ''}`
       : `${esc(gname)}: 共 ${list.length} 个服务器，${on} 个服务器在线${list.length - on ? `，<span class="ny-off">${list.length - on} 个服务器离线</span>` : ''}`;
-    const gs = S.probeGroup === 'all' ? groups : groups.filter(([id]) => id === S.probeGroup);
-    $('#gchips').innerHTML = gs.map(([id, name]) => {
-      const ns = snap.nodes.filter(n => n.groupId === id && n.online);
-      const up = ns.reduce((s, n) => s + (n.up || 0), 0), down = ns.reduce((s, n) => s + (n.down || 0), 0);
-      return `<div class="ny-chip"><span class="ny-gname">${esc(name)} | ID: ${esc(id)}</span><span class="ny-gspeed"><span>${SVG_UP}${nyRate(up)}</span><span>${SVG_DOWN}${nyRate(down)}</span></span></div>`;
-    }).join('');
-    const s = list.map(n => n.id).join(',');
+    const s = gs.map(([id]) => id + ':' + snap.nodes.filter(n => n.groupId === id).map(n => n.id).join(',')).join('|');
     if (force || s !== sig) {
       sig = s;
-      $('#tb').innerHTML = list.length ? list.map(rowHtml).join('') : `<tr><td colspan="11" class="ny-empty">${snap.nodes.length ? '该分组没有服务器' : '还没有节点接入。在「设备组 → 对接」复制安装命令到服务器执行即可。'}</td></tr>`;
+      const col = admin ? 11 : 10;
+      $('#glist').innerHTML = gs.length ? gs.map(([id, name]) => {
+        const ns = snap.nodes.filter(n => n.groupId === id);
+        return `<section class="ny-gsec" data-g="${esc(id)}">
+          <div class="ny-ghead"><div class="ny-chip"><span class="ny-gname">${esc(name)} | ID: ${esc(id)}</span><span class="ny-gspeed" data-gspeed="${esc(id)}">${groupSpeedHtml(id)}</span></div></div>
+          <div class="ny-body"><table class="ny-tbl ${admin ? 'tbl-admin' : 'tbl-user'}">${tableHead}<tbody>${ns.length ? ns.map(rowHtml).join('') : `<tr><td colspan="${col}" class="ny-empty">${LANG === 'en' ? 'No servers in this group' : '该分组没有服务器'}</td></tr>`}</tbody></table></div>
+        </section>`;
+      }).join('') : `<div class="ny-empty ny-empty-box">${snap.nodes.length ? (LANG === 'en' ? 'No servers in this group' : '该分组没有服务器') : (LANG === 'en' ? 'No nodes connected yet. Copy the install command from "Device Groups → Connect" and run it on your server.' : '还没有节点接入。在「设备组 → 对接」复制安装命令到服务器执行即可。')}</div>`;
+    }
+    for (const [id] of gs) {
+      const el = $(`#glist [data-gspeed="${CSS.escape(id)}"]`);
+      if (el) el.innerHTML = groupSpeedHtml(id);
     }
     for (const n of list) update(n);
   }
@@ -1039,7 +1089,7 @@ PAGES.probe = async view => {
     ptip.style.top = Math.max(8, y) + 'px';
     ptip.classList.add('show');
   };
-  const tbody = $('#tb');
+  const tbody = $('#glist');
   // 鼠标：移动时显示，移出表格时隐藏。手机（触屏）：点一下显示，再点同一处或点别处即关闭
   let touchAt = 0;
   tbody.addEventListener('pointerdown', e => {
@@ -1061,7 +1111,7 @@ PAGES.probe = async view => {
   };
   document.addEventListener('pointerdown', offTouch);
   S.timers.push(setInterval(paintTip, 500));
-  $('#tb').onclick = async e => {
+  tbody.onclick = async e => {
     const tr = e.target.closest('tr[data-id]');
     if (!tr) return;
     const id = tr.dataset.id, b = e.target.closest('[data-a]');
@@ -1178,26 +1228,60 @@ async function nodeDetail(id, initRange = 'live') {
       <div class="ns d"><span><i></i>实时下载 ↓</span><b class="num" id="d-down">${rateParts(n.down).join('<small>') + '</small>'}</b></div>
       <div class="ns"><span>累计上传</span><b class="num" id="d-tx" style="font-size:21px">${fmtBytes(n.txTotal)}</b></div>
       <div class="ns"><span>累计下载</span><b class="num" id="d-rx" style="font-size:21px">${fmtBytes(n.rxTotal)}</b></div></div>
-    <div class="big-chart" id="dc"><canvas></canvas></div>
+    <div class="dt-chart">
+      <div class="dt-chart-h"><div class="dt-sum" id="d-sum"></div><div class="dt-range" id="d-range"></div></div>
+      <div class="big-chart" id="dc"><canvas></canvas></div>
+    </div>
     <div class="avail"><div class="avail-h"><span>近 1 小时在线情况</span><span class="muted" id="d-drops">每格 2 分钟 · ${n.drops ? `<b class="warn-c">掉线 ${n.drops} 次</b>` : '无掉线'}</span></div>
       <div class="avail-bar" id="d-avail">${(n.avail || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
       <div class="avail-h muted" style="font-size:11.5px"><span>60 分钟前</span><span>现在</span></div></div>
     <div class="kv" id="d-kv">${kvHtml(n)}</div>`,
   });
   const wrap = $('#dc', m.el);
+  const sumEl = $('#d-sum', m.el), rangeEl = $('#d-range', m.el);
   const data = () => {
-    if (range === 'live') return (n.hist || []).map(x => ({ t: x.t, up: x.up, down: x.down }));
-    const mins = d.minutes || [];
-    return range === '1h' ? mins.slice(-60) : mins;
+    const now = Date.now();
+    if (range === 'live') return (n.hist || []).filter(x => x.t >= now - 5 * 60e3).map(x => ({ t: x.t, up: x.up || 0, down: x.down || 0, cpu: x.cpu, mem: x.mem, on: x.on }));
+    const mins = (d.minutes || []).filter(x => x.t <= now + 60e3);
+    return range === '1h' ? mins.filter(x => x.t >= now - 3600e3) : mins.filter(x => x.t >= now - 24 * 3600e3);
+  };
+  const rangeTime = (t, long) => {
+    const dd = new Date(t);
+    return long ? `${dd.getMonth() + 1}/${dd.getDate()} ${pad(dd.getHours())}:${pad(dd.getMinutes())}` : `${pad(dd.getHours())}:${pad(dd.getMinutes())}${range === 'live' ? ':' + pad(dd.getSeconds()) : ''}`;
   };
   const draw = () => {
     const a = data();
-    wrap._geo = drawChart($('canvas', wrap), [{ data: a.map(x => x.down), color: C('down'), fillA: '2e', width: 2.2 }, { data: a.map(x => x.up), color: C('up'), fillA: '2e', width: 2.2 }],
-      { grid: true, yFmt: fmtRate, times: a.map(x => x.t), pad: { l: 74, r: 8, t: 10, b: 26 }, hoverIdx: wrap._hover, timeFmt: range === 'live' ? null : dd => `${pad(dd.getHours())}:${pad(dd.getMinutes())}` });
-    if (!wrap._geo) { const { ctx, w, h } = setupCanvas($('canvas', wrap)); ctx.fillStyle = '#6c7386'; ctx.textAlign = 'center'; ctx.font = '13px Segoe UI'; ctx.fillText('数据积累中…', w / 2, h / 2); }
+    const cv = $('canvas', wrap);
+    if (!a.length) {
+      sumEl.innerHTML = `<span class="muted">${tr('暂无数据')}</span>`;
+      rangeEl.textContent = '';
+      wrap._geo = null;
+      const { ctx, w, h } = setupCanvas(cv);
+      ctx.fillStyle = '#6c7386'; ctx.textAlign = 'center'; ctx.font = '13px Segoe UI'; ctx.fillText(tr('数据积累中…'), w / 2, h / 2);
+      return;
+    }
+    const sumUp = a.reduce((s, x) => s + (x.up || 0), 0), sumDown = a.reduce((s, x) => s + (x.down || 0), 0);
+    const avgTotal = (sumUp + sumDown) / a.length;
+    const maxPt = a.reduce((mx, x) => ((x.up || 0) + (x.down || 0)) > ((mx.up || 0) + (mx.down || 0)) ? x : mx, a[0]);
+    const onlinePts = a.filter(x => (x.on ?? 1) >= 0.5).length;
+    sumEl.innerHTML = `<span class="dt-stat"><em>${tr('平均速度')}</em><b>${fmtRate(avgTotal)}</b></span>
+      <span class="dt-stat up-c"><em>平均上传 ↑</em><b>${fmtRate(sumUp / a.length)}</b></span>
+      <span class="dt-stat down-c"><em>平均下载 ↓</em><b>${fmtRate(sumDown / a.length)}</b></span>
+      <span class="dt-stat"><em>${tr('峰值速度')}</em><b>${fmtRate((maxPt.up || 0) + (maxPt.down || 0))}</b><small>${rangeTime(maxPt.t, range === '24h')}</small></span>
+      <span class="dt-stat"><em>在线率</em><b>${Math.round((onlinePts / a.length) * 100)}%</b></span>`;
+    rangeEl.innerHTML = `<span>${tr('时间范围')}</span> <b>${rangeTime(a[0].t, range === '24h')} – ${rangeTime(a[a.length - 1].t, range === '24h')}</b> <span class="muted">· ${a.length} ${tr('个数据点')}</span>`;
+    wrap._geo = drawChart(cv, [
+      { data: a.map(x => x.down), color: C('down'), fillA: '2e', width: 2.2 },
+      { data: a.map(x => x.up), color: C('up'), fillA: '2e', width: 2.2 },
+    ], { grid: true, yFmt: fmtRate, times: a.map(x => x.t), timeAxis: true, pad: { l: 74, r: 10, t: 12, b: 28 }, hoverIdx: wrap._hover, timeFmt: dd => range === 'live' ? `${pad(dd.getHours())}:${pad(dd.getMinutes())}:${pad(dd.getSeconds())}` : `${pad(dd.getHours())}:${pad(dd.getMinutes())}` });
+    if (!wrap._geo) {
+      wrap._geo = null;
+      const { ctx, w, h } = setupCanvas(cv);
+      ctx.fillStyle = '#6c7386'; ctx.textAlign = 'center'; ctx.font = '13px Segoe UI'; ctx.fillText(tr('数据积累中…'), w / 2, h / 2);
+    }
   };
   hoverable(wrap, draw, i => { const x = data()[i] || {}; return `<div class="muted">${fmtTime(x.t)}</div><div class="up-c">↑ ${fmtRate(x.up)}</div><div class="down-c">↓ ${fmtRate(x.down)}</div><div class="muted">CPU ${(x.cpu || 0).toFixed(0)}% · 内存 ${(x.mem || 0).toFixed(0)}%</div>`; });
-  $('#rg', m.el).onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; range = b.dataset.r; $$('#rg button', m.el).forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#rg', m.el).onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; range = b.dataset.r; wrap._hover = null; $$('#rg button', m.el).forEach(x => x.classList.toggle('on', x === b)); draw(); };
   draw();
   // 实时刷新：每 1.5 秒重新拉取节点数据，更新速率、累计流量、CPU/内存等明细和曲线；窗口关闭后自动停止
   const refresh = async () => {
@@ -1225,7 +1309,6 @@ PAGES.dashboard = async view => {
   const d = await api('/api/dashboard');
   const me = d.me, admin = me.role === 'admin';
   const quota = me.quotaGB > 0 ? Math.min(100, (me.usedBytes / (me.quotaGB * 1073741824)) * 100) : 0;
-  const topHtml = list => list?.length ? list.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : `<div class="muted">${tr('暂无')}</div>`;
   const onlineRows = { list: d.nodeOnline || [] };
   const onlineHtml = list => list.length ? list.map((n, r) => {
     const buckets = n.buckets || [];
@@ -1270,36 +1353,56 @@ PAGES.dashboard = async view => {
   const peakHtml = list => {
     const rows = [...(list || [])].sort((a, b) => (b.peak?.speedBps || 0) - (a.peak?.speedBps || 0)).slice(0, 8);
     if (!rows.length) return `<div class="muted peak-empty">${tr('暂无节点')}</div>`;
+    const max = Math.max(...rows.map(p => p.peak?.speedBps || 0), 1);
     return rows.map(p => {
       const name = admin ? p.name : (p.region || p.group || p.name);
-      if (!p.peak) return `<div class="peak-row"><div class="peak-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b></div><div class="peak-meta muted">${tr('暂无流量数据')}</div></div>`;
+      if (!p.peak) return `<div class="peak-row peak-empty-row"><div class="peak-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b></div><div class="peak-meta muted">${tr('暂无流量数据')}</div></div>`;
       const a = new Date(p.peak.start), b = new Date(p.peak.end);
       const time = `${pad(a.getHours())}:${pad(a.getMinutes())}–${pad(b.getHours())}:${pad(b.getMinutes())}`;
+      const dur = fmtDur(p.peak.durationMs / 1000);
+      const share = p.peak.share != null ? Math.round(p.peak.share * 100) : null;
       return `<div class="peak-row">
         <div class="peak-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b><span class="peak-time">${time}</span></div>
-        <div class="peak-meta"><span class="peak-speed">${fmtRate(p.peak.speedBps)}</span><span class="muted">↑ ${fmtRate(p.peak.up)} · ↓ ${fmtRate(p.peak.down)}</span><span class="muted">${fmtDur(p.peak.durationMs / 1000)}</span></div>
+        <div class="peak-meta"><span class="peak-speed">${fmtRate(p.peak.speedBps)}</span><span class="peak-dir up">↑ ${fmtRate(p.peak.up)}</span><span class="peak-dir down">↓ ${fmtRate(p.peak.down)}</span></div>
+        <div class="peak-foot"><span class="peak-bar"><i style="width:${Math.max(8, Math.round((p.peak.speedBps / max) * 100))}%"></i></span><span class="peak-dur">${tr('持续')} ${dur}${share != null ? ` · ${share}%` : ''}</span></div>
+      </div>`;
+    }).join('');
+  };
+  const avgHtml = list => {
+    const rows = [...(list || [])].filter(p => p.avg && p.avg.samples > 0).sort((a, b) => (b.avg.speedBps || 0) - (a.avg.speedBps || 0)).slice(0, 8);
+    if (!rows.length) return `<div class="muted peak-empty">${tr('暂无数据')}</div>`;
+    const max = Math.max(...rows.map(p => p.avg.speedBps || 0), 1);
+    return rows.map(p => {
+      const name = admin ? p.name : (p.region || p.group || p.name);
+      const avg = p.avg;
+      return `<div class="avg-row">
+        <div class="avg-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b><span class="avg-speed">${fmtRate(avg.speedBps)}</span></div>
+        <div class="avg-foot"><span class="avg-bar"><i style="width:${Math.max(6, Math.round((avg.speedBps / max) * 100))}%"></i></span><span class="avg-meta">↑ ${fmtRate(avg.up)} · ↓ ${fmtRate(avg.down)}</span></div>
       </div>`;
     }).join('');
   };
   const stats = admin ? (d.nodeStats || {}) : {};
   view.innerHTML = `<div class="dash">
     <div class="dash-stats ${admin ? 'six' : 'three'}">
-      <div class="dstat"><div class="dstat-top"><span>今日流量${admin ? '（全站）' : ''}</span><span class="dstat-ic">${icon('probe')}</span></div><b id="t-today">${fmtBytes(d.today)}</b><div class="dstat-sub">今日 00:00 至今</div></div>
-      <div class="dstat"><div class="dstat-top"><span>昨日流量${admin ? '（全站）' : ''}</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-yest">${fmtBytes(d.yesterday)}</b><div class="dstat-sub">昨日全天</div></div>
-      <div class="dstat"><div class="dstat-top"><span>已用流量</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="progress"><i id="t-quota" style="width:${quota}%"></i></div><div class="dstat-sub">额度 ${me.quotaGB > 0 ? me.quotaGB + ' GB' : '不限'}</div></div>
-      ${admin ? `<div class="dstat"><div class="dstat-top"><span>IP 更换次数</span><span class="dstat-ic">${icon('nodes')}</span></div><b id="t-ipchg">${stats.ipChanges || 0}</b><div class="dstat-sub">节点出口 IP 变动次数</div></div>
-      <div class="dstat"><div class="dstat-top"><span>补机次数</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-subcnt">${stats.subCount || 0}</b><div class="dstat-sub">同地区新节点替换旧节点</div></div>
-      <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b><div class="dstat-sub">从离线到补机上线</div></div>` : ''}
+      <div class="dstat"><div class="dstat-top"><span>今日流量</span><span class="dstat-ic">${icon('probe')}</span></div><b id="t-today">${fmtBytes(d.today)}</b></div>
+      <div class="dstat"><div class="dstat-top"><span>昨日流量</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-yest">${fmtBytes(d.yesterday)}</b></div>
+      <div class="dstat"><div class="dstat-top"><span>已用流量</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-used">${fmtBytes(me.usedBytes)}</b><div class="progress"><i id="t-quota" style="width:${quota}%"></i></div></div>
+      ${admin ? `<div class="dstat"><div class="dstat-top"><span>IP 更换次数</span><span class="dstat-ic">${icon('nodes')}</span></div><b id="t-ipchg">${stats.ipChanges || 0}</b></div>
+      <div class="dstat"><div class="dstat-top"><span>补机次数</span><span class="dstat-ic">${icon('box')}</span></div><b id="t-subcnt">${stats.subCount || 0}</b></div>
+      <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b></div>` : ''}
     </div>
     ${d.nodeOnline ? `<div class="card dash-card" style="margin-top:16px">
-      <div class="dash-h"><h3>${tr('节点 24 小时在线情况')}</h3><span class="muted">${tr('每格 30 分钟 · 绿色为在线 · 红色为掉线')}</span></div>
+      <div class="dash-h"><h3>${tr('状态')}</h3></div>
       <div class="on-list" id="t-online">${onlineHtml(d.nodeOnline)}</div>
     </div>` : ''}
     <div class="dash-grid" style="margin-top:16px">
       <div class="card dash-card"><div class="dash-h"><h3>${tr('近 30 天流量')}</h3><span class="muted">${admin ? tr('全站每日流量') : tr('账户每日流量')}</span></div><div class="big-chart" id="bars" style="height:260px"><canvas></canvas></div></div>
-      ${d.nodePeaks ? `<div class="card dash-card"><div class="dash-h"><h3>${tr('节点日常高峰期')}</h3><span class="muted">${tr('近 24 小时')}</span></div>
+      ${d.nodePeaks ? `<div class="card dash-card">
+        <div class="dash-h"><h3>${tr('峰值时段')}</h3><span class="muted">${tr('近 24 小时')}</span></div>
         <div class="peak-list" id="t-peaks">${peakHtml(d.nodePeaks)}</div>
-        ${admin ? `<h3 style="margin-top:18px">${tr('今日流量排行')}</h3><div id="t-top">${topHtml(d.topUsers)}</div>` : ''}</div>` : ''}
+        <div class="dash-h avg-h"><h3>${tr('24 小时平均速度')}</h3></div>
+        <div class="avg-list" id="t-avg">${avgHtml(d.nodePeaks)}</div>
+      </div>` : ''}
     </div>
   </div>`;
 
@@ -1340,9 +1443,6 @@ PAGES.dashboard = async view => {
       if (cell) { e.preventDefault(); showOnlineTip(cell, e.clientX, e.clientY); }
     });
   }
-  const onScrollHide = () => hideOnlineTip();
-  window.addEventListener('scroll', onScrollHide, true);
-  S.tipCleanup = () => { window.removeEventListener('scroll', onScrollHide, true); onlineTip.remove(); };
 
   let lastSeries = d.series, lastKey = JSON.stringify(d.series);
   const drawBars = s => {
@@ -1350,7 +1450,8 @@ PAGES.dashboard = async view => {
     if (!cv) return;
     const wrap = cv.parentElement;
     const { ctx, w, h } = setupCanvas(cv);
-    const max = niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1);
+    const hasData = s.some(x => x.bytes > 0);
+    const max = hasData ? niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1) : 1;
     const L = 70, B = 24, T = 8, cw = w - L - 6, ch = h - B - T, bw = cw / s.length;
     wrap._barGeo = { n: s.length, L, T, ch, cw, bw };
     const gridC = C('grid'), axisC = C('axis'), pri = C('pri');
@@ -1358,8 +1459,9 @@ PAGES.dashboard = async view => {
     for (let i = 0; i <= 4; i++) {
       const y = T + (ch * i) / 4;
       ctx.strokeStyle = gridC; ctx.beginPath(); ctx.moveTo(L, y + .5); ctx.lineTo(w, y + .5); ctx.stroke();
-      if (i < 4) { ctx.fillStyle = axisC; ctx.textAlign = 'right'; ctx.fillText(fmtBytes(max * (1 - i / 4)), L - 10, y); }
+      if (hasData && i < 4) { ctx.fillStyle = axisC; ctx.textAlign = 'right'; ctx.fillText(fmtBytes(max * (1 - i / 4)), L - 10, y); }
     }
+    if (!hasData) { ctx.fillStyle = axisC; ctx.textAlign = 'right'; ctx.fillText('0 B', L - 10, T + ch); }
     let lastLabelX = -1e9;
     s.forEach((x, i) => {
       const bh = (x.bytes / max) * ch, bx = L + i * bw + bw * 0.22, ww = bw * 0.56, by = T + ch - bh;
@@ -1375,14 +1477,19 @@ PAGES.dashboard = async view => {
   };
   drawBars(d.series);
   window.onresize = () => drawBars(lastSeries);
-  // 近 30 天流量浮窗
+  // 近 30 天流量浮窗：鼠标移出 / 触摸点空白 / 页面滚动 / 尺寸变化都关闭
   const barsWrap = $('#bars'), barsCv = $('canvas', barsWrap);
   const barsTip = document.createElement('div'); barsTip.className = 'tip'; barsWrap.append(barsTip);
   let barHover = null;
-  const onBarsMove = e => {
+  const hideBarsTip = () => {
+    if (!barHover && !barsWrap._barHover && !barsTip.classList.contains('show')) return;
+    barHover = null; barsWrap._barHover = null; barsTip.classList.remove('show');
+    drawBars(lastSeries);
+  };
+  const showBarsTip = (clientX) => {
     const g = barsWrap._barGeo; if (!g) return;
     const r = barsCv.getBoundingClientRect();
-    const x = e.clientX - r.left;
+    const x = clientX - r.left;
     const i = Math.max(0, Math.min(g.n - 1, Math.floor((x - g.L) / g.bw)));
     if (i !== barHover) { barHover = i; barsWrap._barHover = i; drawBars(lastSeries); }
     const item = lastSeries[i]; if (!item) return;
@@ -1393,8 +1500,22 @@ PAGES.dashboard = async view => {
     barsTip.style.left = Math.max(4, Math.min(barsWrap.clientWidth - tw - 4, x - tw / 2)) + 'px';
     barsTip.style.top = '4px';
   };
-  barsCv.addEventListener('mousemove', onBarsMove);
-  barsCv.addEventListener('mouseleave', () => { barHover = null; barsWrap._barHover = null; barsTip.classList.remove('show'); drawBars(lastSeries); });
+  barsCv.addEventListener('pointermove', e => showBarsTip(e.clientX));
+  barsCv.addEventListener('pointerdown', e => showBarsTip(e.clientX));
+  barsCv.addEventListener('pointerleave', hideBarsTip);
+  barsCv.addEventListener('pointercancel', hideBarsTip);
+  barsWrap.addEventListener('pointerleave', hideBarsTip);
+  const onScrollHide = () => { hideOnlineTip(); hideBarsTip(); };
+  const onDocDown = e => { if (!barsWrap.contains(e.target)) hideBarsTip(); };
+  window.addEventListener('scroll', onScrollHide, true);
+  window.addEventListener('resize', hideBarsTip);
+  document.addEventListener('pointerdown', onDocDown, true);
+  S.tipCleanup = () => {
+    window.removeEventListener('scroll', onScrollHide, true);
+    window.removeEventListener('resize', hideBarsTip);
+    document.removeEventListener('pointerdown', onDocDown, true);
+    onlineTip.remove();
+  };
 
   // 实时刷新：每 3 秒拉一次仪表盘数据，只更新数字和图表，不重建页面
   const refresh = async () => {
@@ -1412,8 +1533,10 @@ PAGES.dashboard = async view => {
       if ($('#t-subcnt')) $('#t-subcnt').textContent = s.subCount || 0;
       if ($('#t-subavg')) $('#t-subavg').textContent = s.avgSubMs ? fmtDur(s.avgSubMs / 1000) : '—';
     }
-    if (x.topUsers && $('#t-top')) $('#t-top').innerHTML = topHtml(x.topUsers);
-    if (x.nodePeaks && $('#t-peaks')) $('#t-peaks').innerHTML = peakHtml(x.nodePeaks);
+    if (x.nodePeaks) {
+      if ($('#t-peaks')) $('#t-peaks').innerHTML = peakHtml(x.nodePeaks);
+      if ($('#t-avg')) $('#t-avg').innerHTML = avgHtml(x.nodePeaks);
+    }
     if (x.nodeOnline && $('#t-online')) {
       onlineRows.list = x.nodeOnline;
       $('#t-online').innerHTML = onlineHtml(x.nodeOnline);
@@ -1899,6 +2022,7 @@ PAGES.settings = async view => {
       <div class="row">${field('默认端口下限', inp('defaultPortMin', s.defaultPortMin))}${field('默认端口上限', inp('defaultPortMax', s.defaultPortMax))}</div>
       ${chk('publicProbe', '公开探针（未登录也能查看节点状态，不显示 IP）', s.publicProbe)}
       ${chk('autoUpdateAgents', '节点端自动更新（面板升级后节点自动拉取新版本并校验 SHA-256）', s.autoUpdateAgents)}
+      ${field('探针排序方式', sel('probeSort', [['default', '分组 → 名称（默认）'], ['online', '在线优先'], ['speed', '实时速率从高到低'], ['traffic', '累计流量从高到低'], ['cpu', 'CPU 使用率从高到低'], ['name', '名称 A → Z']], s.probeSort || 'default'), '决定探针页服务器与分组的排列顺序')}
       <div><button class="btn pri">保存设置</button></div></form>
       <div class="field" style="margin-top:18px"><label>当前节点端 SHA-256</label><div class="copybox"><code>${esc(agentSha256)}</code></div></div></div>
     <div class="card"><h3>安全</h3><div class="sub" style="font-size:13px;line-height:1.9">

@@ -99,6 +99,44 @@ ok(Math.round((jpPeak.peak.end - jpPeak.peak.start) / 60e3) === 60, '高峰持�
 ok(jpPeak.peak.start === peakBase + 60 * 60e3 && jpPeak.peak.end === peakBase + 120 * 60e3, '高峰起止时间正确');
 const sgPeak = peaks.find(p => p.id === 'sg-new');
 ok(sgPeak && sgPeak.peak === null, '无流量节点返回空高峰');
+ok(jpPeak.avg && jpPeak.avg.samples === 180, '24 小时平均速度按样本数计算');
+ok(Math.abs(jpPeak.avg.speedBps - (60 * 400e6 + 120 * 60e6) / 180) < 1, '24 小时平均速度包含高峰与平峰');
+ok(jpPeak.avg.onlineRatio === 1 && Math.abs(jpPeak.peak.share - 60 / 180) < 1e-9, '平均在线率与高峰占比正确');
+
+console.log('\n[状态行排序：红 → 橙 → 绿]');
+const sortNodes = [
+  { id: 'r1', name: 'R', region: 'R', regionCode: 'R', groupId: 'g1' },
+  { id: 'o1', name: 'O', region: 'O', regionCode: 'O', groupId: 'g1' },
+  { id: 'g1n', name: 'G', region: 'G', regionCode: 'G', groupId: 'g1' },
+];
+online.clear(); online.add('o1'); online.add('g1n');
+mins.set('r1', [{ t: start + 10 * slotMs + 60e3, on: 0 }]);
+mins.set('o1', [{ t: start + 10 * slotMs + 60e3, on: 0.5 }]);
+mins.set('g1n', [{ t: start + 10 * slotMs + 60e3, on: 1 }]);
+const sorted = api.nodeOnline24(sortNodes);
+ok(sorted.map(r => r.regionCode).join('') === 'ROG', '离线红行在前、部分在线橙行居中、全在线绿行在后');
+
+console.log('\n[探针排序设置]');
+for (const n of nodes) db.nodes[n.id] = { ...n, createdAt: now };
+online.clear(); online.add('jp-1'); online.add('sg-new');
+core.live.clear();
+core.live.set('jp-1', { m: { up: 10, down: 20, txTotal: 100, rxTotal: 200 }, mins: [], hist: [], lastSeen: now });
+core.live.set('sg-new', { m: { up: 100, down: 50, txTotal: 10, rxTotal: 20 }, mins: [], hist: [], lastSeen: now });
+db.settings.probeSort = 'speed';
+let ps = core.probeSnapshot('admin', false);
+ok(ps.nodes[0].id === 'sg-new', '按实时速率从高到低排序');
+db.settings.probeSort = 'traffic';
+ps = core.probeSnapshot('admin', false);
+ok(ps.nodes[0].id === 'jp-1', '按累计流量从高到低排序');
+db.settings.probeSort = 'online';
+ps = core.probeSnapshot('admin', false);
+ok(ps.nodes[0].online && ps.nodes[1].online && !ps.nodes[2].online, '在线节点优先');
+db.settings.probeSort = 'name';
+ps = core.probeSnapshot('admin', false);
+ok(ps.nodes.map(n => n.name).join(',') === 'JP One,SG Entry,SG New,SG Old', '按名称 A → Z 排序');
+db.settings.probeSort = 'default';
+ps = core.probeSnapshot('admin', false);
+ok(ps.nodes[0].group === 'Entry', '默认按分组 → 名称排序');
 
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}
 process.exit(failed ? 1 : 0);
