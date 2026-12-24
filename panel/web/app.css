@@ -1031,13 +1031,13 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 /* 状态条：超细竖条，从左往右按时间排列（左旧右新），纯色无条纹 */
 .on-bar{display:flex;flex-direction:row;direction:ltr;justify-content:space-between;align-items:center;gap:0;height:30px;overflow:visible;background:none;border-radius:0}
 .on-bar i{display:block;flex:0 0 1.5px;width:1.5px;min-width:0;height:100%!important;min-height:0!important;border-radius:1px!important;background:var(--line);transition:filter .15s ease;position:relative}
-.on-bar i::before{content:"";position:absolute;left:-3px;right:-3px;top:0;bottom:0}
+.on-bar i::before{content:"";position:absolute;left:-1px;right:-1px;top:0;bottom:0}
 .on-bar i.ok{background:#3cc47a!important;box-shadow:none!important}
 .on-bar i.warn{background:#e2a63d!important;box-shadow:none!important}
 .on-bar i.bad{background:#ef5350!important;box-shadow:none!important}
 .on-bar i.na{background:var(--line)!important;opacity:.5!important}
 .on-bar i:hover{filter:brightness(1.18);transform:none!important}
-@media (max-width:900px){.on-bar{height:24px}}
+@media (max-width:900px){.on-bar{height:24px}.on-bar i{flex-basis:1px;width:1px}}
 .dstat .progress{margin-top:10px}
 .dash-h.avg-h{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
 .peak-row{padding:11px 0}

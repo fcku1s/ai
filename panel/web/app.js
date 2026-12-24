@@ -130,6 +130,11 @@ const EN = {
   '节点端自动更新（面板升级后节点自动拉取新版本并校验 SHA-256）': 'Auto-update nodes (pull new version and verify SHA-256 after panel upgrade)',
   '保存设置': 'Save settings', '当前节点端 SHA-256': 'Current agent SHA-256', '安全': 'Security', '时间': 'Time', '系统': 'System',
   '探针排序方式': 'Probe sort order', '决定探针页服务器与分组的排列顺序': 'Controls the order of nodes and groups on the probe page.',
+  '设备组排序': 'Group order', '节点排序': 'Node order', '决定探针页设备组和组内节点的排列顺序': 'Controls the order of device groups and nodes within each group on the probe page.',
+  '名称（默认）': 'Name (default)', '按 ID': 'By ID', '在线节点多 → 少': 'Most online nodes first', '总速率高 → 低': 'Highest total speed first', '总流量高 → 低': 'Highest total traffic first',
+  '实时速率高 → 低': 'Highest live speed first', '累计流量高 → 低': 'Highest total traffic first', 'CPU 使用率高 → 低': 'Highest CPU usage first',
+  '默认（ID）': 'Default (ID)', '节点数多 → 少': 'Most nodes first', '流量高 → 低': 'Highest traffic first', '类型（入口在前）': 'Type (entries first)',
+  '在线优先（默认）': 'Online first (default)', '设备组 → 名称': 'Group → name', '最新接入': 'Newest first', '最早接入': 'Oldest first', '排序': 'Sort',
   '分组 → 名称（默认）': 'Group → name (default)', '在线优先': 'Online first', '实时速率从高到低': 'Live speed, high to low',
   '累计流量从高到低': 'Total traffic, high to low', 'CPU 使用率从高到低': 'CPU usage, high to low', '名称 A → Z': 'Name A → Z',
   '暂无记录': 'No records', '已暂停': 'Paused', '已启用': 'Enabled', '已删除': 'Deleted', '请先勾选规则': 'Select rules first',
@@ -470,6 +475,7 @@ function formData(root) {
 const field = (label, input, hint = '') => `<div class="field"><label>${esc(label)}</label>${input}${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
 const inp = (name, val = '', attrs = '') => `<input class="inp" name="${name}" value="${esc(val)}" ${attrs}>`;
 const sel = (name, opts, val) => `<select class="inp" name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+const sortSelect = (id, opts, val) => `<select class="inp" id="${id}" style="width:220px;height:32px">${opts.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(val ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const chk = (name, label, on) => `<label class="check"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${esc(label)}</label>`;
 // 下拉菜单：items = [[文字, 键, 是否危险]]
 function popMenu(btn, items, onPick) {
@@ -1322,7 +1328,9 @@ PAGES.dashboard = async view => {
       <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
       <div class="on-bar">${buckets.map((v, i) => {
         const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
-        return `<i class="${cls}" data-i="${i}" aria-label="${esc(fmtSlot(rowStart + i * slotMs, slotMs))}"></i>`;
+        const lab = esc(fmtSlot(rowStart + i * slotMs, slotMs));
+        // 每 30 分钟一格 → 4 根超细竖条，排列更密集
+        return Array.from({ length: 4 }, () => `<i class="${cls}" data-i="${i}" aria-label="${lab}"></i>`).join('');
       }).join('')}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
     </div>`;
@@ -1726,12 +1734,22 @@ PAGES.rules = async view => {
 PAGES.groups = async view => {
   const [gr, ug] = await Promise.all([api('/api/admin/device-groups'), api('/api/admin/user-groups')]);
   const groups = gr.groups, ugs = ug.groups;
+  const gsort = localGet('groupSort') || 'id';
+  const gnum = (a, b) => Number(a.id) - Number(b.id) || String(a.id).localeCompare(String(b.id));
+  const sortedGroups = [...groups].sort((a, b) => {
+    if (gsort === 'name') return String(a.name).localeCompare(String(b.name), 'zh-CN') || gnum(a, b);
+    if (gsort === 'online') return (b.onlineCount || 0) - (a.onlineCount || 0) || gnum(a, b);
+    if (gsort === 'nodes') return (b.nodeCount || 0) - (a.nodeCount || 0) || gnum(a, b);
+    if (gsort === 'traffic') return (b.trafficBytes || 0) - (a.trafficBytes || 0) || gnum(a, b);
+    if (gsort === 'type') return (a.type === 'entry' ? 0 : 1) - (b.type === 'entry' ? 0 : 1) || gnum(a, b);
+    return gnum(a, b);
+  });
   $('#top-r').innerHTML = `<button class="btn pri" id="add">${icon('plus')}新建设备组</button>`;
   const origin = location.origin;
   const cmd = g => `curl -fsSL ${origin}/agent/install.sh | bash -s -- --panel ${origin} --token ${g.token}`;
   const ugName = ids => ids?.length ? ids.map(id => ugs.find(u => u.id === id)?.name || id).join('、') : '所有用户';
-  view.innerHTML = groups.length ? `<div class="tbl-wrap"><table class="nw"><thead><tr><th>名称</th><th>类型</th><th>倍率</th><th>节点</th><th>可用用户组</th><th>端口范围</th><th>隧道</th><th>已转发</th><th>操作</th></tr></thead><tbody>
-    ${groups.map(g => `<tr data-id="${esc(g.id)}"><td><div class="t1">${esc(g.name)}${g.hideInProbe ? ' <span class="pill" style="height:20px">探针隐藏</span>' : ''}${g.probeIp === false ? ' <span class="pill" style="height:20px">探针不显示 IP</span>' : ''}</div><div class="t2">${esc(g.note || (g.connectHost ? '连接地址 ' + g.connectHost : '#' + g.id))}</div></td>
+  view.innerHTML = groups.length ? `<div class="toolbar" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${tr('排序')}</span>${sortSelect('gsort', [['id', '默认（ID）'], ['name', '名称 A → Z'], ['online', '在线节点多 → 少'], ['nodes', '节点数多 → 少'], ['traffic', '流量高 → 低'], ['type', '类型（入口在前）']], gsort)}</div><div class="tbl-wrap"><table class="nw"><thead><tr><th>名称</th><th>类型</th><th>倍率</th><th>节点</th><th>可用用户组</th><th>端口范围</th><th>隧道</th><th>已转发</th><th>操作</th></tr></thead><tbody>
+    ${sortedGroups.map(g => `<tr data-id="${esc(g.id)}"><td><div class="t1">${esc(g.name)}${g.hideInProbe ? ' <span class="pill" style="height:20px">探针隐藏</span>' : ''}${g.probeIp === false ? ' <span class="pill" style="height:20px">探针不显示 IP</span>' : ''}</div><div class="t2">${esc(g.note || (g.connectHost ? '连接地址 ' + g.connectHost : '#' + g.id))}</div></td>
       <td><span class="pill ${g.type === 'entry' ? 'pri' : 'vio'}">${g.type === 'entry' ? '入口' : '出口'}</span></td><td class="num">${g.multiplier}x</td>
       <td><span class="${g.onlineCount ? 'ok-c' : 'muted'} num">${g.onlineCount}</span><span class="muted"> / ${g.nodeCount}</span></td>
       <td>${esc(ugName(g.userGroupIds))}</td><td class="num">${g.type === 'entry' ? `${g.portMin}-${g.portMax}` : '—'}</td>
@@ -1739,6 +1757,7 @@ PAGES.groups = async view => {
       <td class="num">${fmtBytes(g.trafficBytes)}</td>
       <td><div class="ops"><button class="btn sm pri" data-a="dock">对接 ▾</button><button class="btn sm" data-a="edit">编辑</button><button class="btn sm danger" data-a="del">删除</button></div></td></tr>`).join('')}</tbody></table></div>` :
     `<div class="card empty">${icon('groups')}<div>还没有设备组。先创建一个「入口」组，再把服务器对接进来。</div></div>`;
+  if ($('#gsort')) $('#gsort').onchange = e => { localSet('groupSort', e.target.value); route(); };
   const load = () => route();
   view.onclick = async e => {
     const b = e.target.closest('[data-a]');
@@ -1818,13 +1837,23 @@ PAGES.groups = async view => {
 /* ================= 节点 ================= */
 PAGES.nodes = async view => {
   const { nodes } = await api('/api/admin/nodes');
-  nodes.sort((a, b) => b.online - a.online || a.group.localeCompare(b.group, 'zh-CN'));
-  view.innerHTML = nodes.length ? `<div class="tbl-wrap"><table><thead><tr><th>状态</th><th>名称</th><th>设备组</th><th>地区</th><th>公网 IP</th><th>连接地址</th><th>版本</th><th>接入时间</th><th>操作</th></tr></thead><tbody>
-    ${nodes.map(n => `<tr data-id="${esc(n.id)}"><td><span class="pill ${n.online ? 'ok' : 'bad'}"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${n.online ? '在线' : '离线'}</span></td>
+  const nsort = localGet('nodeSort') || 'online';
+  const sortedNodes = [...nodes].sort((a, b) => {
+    const byName = () => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.group).localeCompare(String(b.group), 'zh-CN');
+    if (nsort === 'name') return byName();
+    if (nsort === 'group') return String(a.group).localeCompare(String(b.group), 'zh-CN') || byName();
+    if (nsort === 'newest') return (b.createdAt || 0) - (a.createdAt || 0) || byName();
+    if (nsort === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0) || byName();
+    if (nsort === 'version') return String(b.version || '').localeCompare(String(a.version || ''), 'zh-CN') || byName();
+    return Number(b.online) - Number(a.online) || String(a.group).localeCompare(String(b.group), 'zh-CN') || byName();
+  });
+  view.innerHTML = nodes.length ? `<div class="toolbar" style="margin-bottom:12px"><span class="muted" style="font-size:13px">${tr('排序')}</span>${sortSelect('nsort', [['online', '在线优先（默认）'], ['group', '设备组 → 名称'], ['name', '名称 A → Z'], ['newest', '最新接入'], ['oldest', '最早接入'], ['version', '版本']], nsort)}</div><div class="tbl-wrap"><table><thead><tr><th>状态</th><th>名称</th><th>设备组</th><th>地区</th><th>公网 IP</th><th>连接地址</th><th>版本</th><th>接入时间</th><th>操作</th></tr></thead><tbody>
+    ${sortedNodes.map(n => `<tr data-id="${esc(n.id)}"><td><span class="pill ${n.online ? 'ok' : 'bad'}"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${n.online ? '在线' : '离线'}</span></td>
       <td><div style="display:flex;gap:8px;align-items:center">${flagHtml(n.regionCode)}<b>${esc(n.name)}</b></div></td><td>${esc(n.group)}</td><td>${esc(n.region || '—')}</td>
       <td class="mono">${esc(n.publicIp || '—')}</td><td class="mono">${esc(n.connectHost || '—')}</td><td class="mono">${esc(n.version || '—')}</td><td class="num">${fmtTime(n.createdAt)}</td>
       <td><div class="ops"><button class="btn sm" data-a="edit">编辑</button><button class="btn sm danger" data-a="del">删除</button></div></td></tr>`).join('')}</tbody></table></div>` :
     `<div class="card empty">${icon('nodes')}<div>还没有节点接入。在「设备组 → 对接」复制安装命令，到服务器上以 root 执行即可自动接入。</div></div>`;
+  if ($('#nsort')) $('#nsort').onchange = e => { localSet('nodeSort', e.target.value); route(); };
   view.onclick = async e => {
     const b = e.target.closest('[data-a]');
     if (!b) return;
@@ -2021,7 +2050,7 @@ PAGES.settings = async view => {
       <div class="row">${field('默认端口下限', inp('defaultPortMin', s.defaultPortMin))}${field('默认端口上限', inp('defaultPortMax', s.defaultPortMax))}</div>
       ${chk('publicProbe', '公开探针（未登录也能查看节点状态，不显示 IP）', s.publicProbe)}
       ${chk('autoUpdateAgents', '节点端自动更新（面板升级后节点自动拉取新版本并校验 SHA-256）', s.autoUpdateAgents)}
-      ${field('探针排序方式', sel('probeSort', [['default', '分组 → 名称（默认）'], ['online', '在线优先'], ['speed', '实时速率从高到低'], ['traffic', '累计流量从高到低'], ['cpu', 'CPU 使用率从高到低'], ['name', '名称 A → Z']], s.probeSort || 'default'), '决定探针页服务器与分组的排列顺序')}
+      <div class="row">${field('设备组排序', sel('probeGroupSort', [['default', '名称（默认）'], ['id', '按 ID'], ['online', '在线节点多 → 少'], ['speed', '总速率高 → 低'], ['traffic', '总流量高 → 低']], s.probeGroupSort || 'default'))}${field('节点排序', sel('probeNodeSort', [['default', '名称（默认）'], ['online', '在线优先'], ['speed', '实时速率高 → 低'], ['traffic', '累计流量高 → 低'], ['cpu', 'CPU 使用率高 → 低']], s.probeNodeSort || s.probeSort || 'default'), '决定探针页设备组和组内节点的排列顺序')}</div>
       <div><button class="btn pri">保存设置</button></div></form>
       <div class="field" style="margin-top:18px"><label>当前节点端 SHA-256</label><div class="copybox"><code>${esc(agentSha256)}</code></div></div></div>
     <div class="card"><h3>安全</h3><div class="sub" style="font-size:13px;line-height:1.9">

@@ -781,9 +781,13 @@ route('PUT', '/api/admin/settings', 'admin', async ctx => {
   s.defaultPortMin = U.int(b.defaultPortMin, { name: '默认端口下限', min: 1, max: 65535, def: 10000 });
   s.defaultPortMax = U.int(b.defaultPortMax, { name: '默认端口上限', min: 1, max: 65535, def: 60000 });
   if (s.defaultPortMin > s.defaultPortMax) throw new HttpError(400, '端口下限不能大于上限');
-  const sort = String(b.probeSort || s.probeSort || 'default');
-  if (!core.PROBE_SORTS.includes(sort)) throw new HttpError(400, '不支持的探针排序方式');
-  s.probeSort = sort;
+  const nodeSort = String(b.probeNodeSort || b.probeSort || s.probeNodeSort || s.probeSort || 'default');
+  if (!core.PROBE_SORTS.includes(nodeSort)) throw new HttpError(400, '不支持的节点排序方式');
+  s.probeNodeSort = nodeSort;
+  s.probeSort = nodeSort; // 兼容旧字段
+  const groupSort = String(b.probeGroupSort || s.probeGroupSort || 'default');
+  if (!core.PROBE_GROUP_SORTS.includes(groupSort)) throw new HttpError(400, '不支持的设备组排序方式');
+  s.probeGroupSort = groupSort;
   core.bumpRev();
   store.audit(ctx.user, '修改站点设置', '', ctx.ip);
   return { settings: s };

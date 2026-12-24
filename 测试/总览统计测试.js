@@ -116,27 +116,61 @@ mins.set('g1n', [{ t: start + 10 * slotMs + 60e3, on: 1 }]);
 const sorted = api.nodeOnline24(sortNodes);
 ok(sorted.map(r => r.regionCode).join('') === 'ROG', '离线红行在前、部分在线橙行居中、全在线绿行在后');
 
-console.log('\n[探针排序设置]');
+console.log('\n[探针排序设置：设备组与节点分别排序]');
 for (const n of nodes) db.nodes[n.id] = { ...n, createdAt: now };
 online.clear(); online.add('jp-1'); online.add('sg-new');
 core.live.clear();
 core.live.set('jp-1', { m: { up: 10, down: 20, txTotal: 100, rxTotal: 200 }, mins: [], hist: [], lastSeen: now });
 core.live.set('sg-new', { m: { up: 100, down: 50, txTotal: 10, rxTotal: 20 }, mins: [], hist: [], lastSeen: now });
-db.settings.probeSort = 'speed';
+const setSorts = (g, n) => { db.settings.probeGroupSort = g; db.settings.probeNodeSort = n; };
+const groupOrder = ps => [...new Set(ps.nodes.map(n => n.groupId))].join(',');
+const namesIn = (ps, gid) => ps.nodes.filter(n => n.groupId === gid).map(n => n.name).join(',');
+
+setSorts('default', 'default');
 let ps = core.probeSnapshot('admin', false);
-ok(ps.nodes[0].id === 'sg-new', '按实时速率从高到低排序');
-db.settings.probeSort = 'traffic';
+ok(groupOrder(ps) === 'g2,g1', '设备组默认按名称排序（Entry 在 Overseas 前）');
+ok(namesIn(ps, 'g1') === 'JP One,SG New,SG Old', '组内节点默认按名称 A → Z 排序');
+
+setSorts('id', 'speed');
 ps = core.probeSnapshot('admin', false);
-ok(ps.nodes[0].id === 'jp-1', '按累计流量从高到低排序');
-db.settings.probeSort = 'online';
+ok(groupOrder(ps) === 'g1,g2', '设备组按 ID 排序');
+ok(namesIn(ps, 'g1') === 'SG New,JP One,SG Old', '组内节点按实时速率高 → 低排序');
+
+setSorts('id', 'traffic');
 ps = core.probeSnapshot('admin', false);
-ok(ps.nodes[0].online && ps.nodes[1].online && !ps.nodes[2].online, '在线节点优先');
-db.settings.probeSort = 'name';
+ok(namesIn(ps, 'g1') === 'JP One,SG New,SG Old', '组内节点按累计流量高 → 低排序');
+
+setSorts('id', 'online');
 ps = core.probeSnapshot('admin', false);
-ok(ps.nodes.map(n => n.name).join(',') === 'JP One,SG Entry,SG New,SG Old', '按名称 A → Z 排序');
-db.settings.probeSort = 'default';
+ok(namesIn(ps, 'g1') === 'JP One,SG New,SG Old', '组内节点在线优先，离线节点排后');
+
+setSorts('id', 'cpu');
 ps = core.probeSnapshot('admin', false);
-ok(ps.nodes[0].group === 'Entry', '默认按分组 → 名称排序');
+ok(namesIn(ps, 'g1') === 'JP One,SG New,SG Old', '组内节点按 CPU 使用率排序（相同则按名称）');
+
+setSorts('online', 'name');
+ps = core.probeSnapshot('admin', false);
+ok(groupOrder(ps) === 'g1,g2', '设备组按在线节点多 → 少排序');
+
+setSorts('speed', 'name');
+ps = core.probeSnapshot('admin', false);
+ok(groupOrder(ps) === 'g1,g2', '设备组按总速率高 → 低排序');
+
+setSorts('traffic', 'name');
+ps = core.probeSnapshot('admin', false);
+ok(groupOrder(ps) === 'g1,g2', '设备组按总流量高 → 低排序');
+
+setSorts('default', 'name');
+ps = core.probeSnapshot('admin', false);
+ok(namesIn(ps, 'g1') === 'JP One,SG New,SG Old', '节点按名称 A → Z 排序');
+
+// 兼容旧字段 probeSort
+delete db.settings.probeNodeSort;
+db.settings.probeSort = 'speed';
+db.settings.probeGroupSort = 'id';
+ps = core.probeSnapshot('admin', false);
+ok(namesIn(ps, 'g1') === 'SG New,JP One,SG Old', '旧字段 probeSort 仍作为节点排序生效');
+setSorts('default', 'default');
 
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}
 process.exit(failed ? 1 : 0);

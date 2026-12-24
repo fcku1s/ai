@@ -165,6 +165,12 @@ const ev = async (b, expr) => {
       okBars: document.querySelectorAll('.on-bar i.ok').length,
       badBars: document.querySelectorAll('.on-bar i.bad').length,
       warnBars: document.querySelectorAll('.on-bar i.warn').length,
+      barsPerRow: rows.map(r => r.querySelectorAll('.on-bar i').length),
+      barDirection: getComputedStyle(document.querySelector('.on-bar')).direction,
+      barFlex: getComputedStyle(document.querySelector('.on-bar')).flexDirection,
+      firstBucket: document.querySelector('.on-bar i')?.dataset.i,
+      lastBucket: [...document.querySelectorAll('.on-bar i')].pop()?.dataset.i,
+      barW: Math.round((document.querySelector('.on-bar i')?.getBoundingClientRect().width || 0) * 10) / 10,
       peaks: document.querySelectorAll('.peak-row').length,
       hasStatus: text.includes('状态'), hasPeak: text.includes('峰值时段'), hasAvg: text.includes('24 小时平均速度'),
       removed, okBg: getComputedStyle(document.querySelector('.on-bar i.ok')).backgroundImage,
@@ -262,13 +268,13 @@ const ev = async (b, expr) => {
   await ev(b, `document.querySelector('.modal-h [data-x]')?.click()`);
   // 系统设置：探针排序方式
   await shot(b, '46-系统设置-探针排序.png', { url: BASE + '/?theme=light#/settings', wait: 2200, full: false });
-  const settingsCheck = await ev(b, `(() => { const s = document.querySelector('[name=probeSort]'); return { exists: !!s, value: s?.value, options: s ? [...s.options].map(o => o.textContent) : [] }; })()`);
+  const settingsCheck = await ev(b, `(() => { const g = document.querySelector('[name=probeGroupSort]'); const n = document.querySelector('[name=probeNodeSort]'); return { group: { exists: !!g, value: g?.value, options: g ? [...g.options].map(o => o.textContent) : [] }, node: { exists: !!n, value: n?.value, options: n ? [...n.options].map(o => o.textContent) : [] } }; })()`);
   console.log('设置排序检查：', JSON.stringify(settingsCheck));
-  await ev(b, `(() => { const s = document.querySelector('[name=probeSort]'); s.value = 'speed'; document.querySelector('#sf').requestSubmit(); })()`);
+  await ev(b, `(() => { document.querySelector('[name=probeGroupSort]').value = 'id'; document.querySelector('[name=probeNodeSort]').value = 'speed'; document.querySelector('#sf').requestSubmit(); })()`);
   await sleep(1200);
-  const sortSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => j.settings.probeSort)`);
-  console.log('探针排序已保存：', sortSaved);
-  await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000, probeSort: 'default' });
+  const sortSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => ({ group: j.settings.probeGroupSort, node: j.settings.probeNodeSort }))`);
+  console.log('探针排序已保存：', JSON.stringify(sortSaved));
+  await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000, probeGroupSort: 'default', probeNodeSort: 'default' });
   // 英文登录页
   await b.send('Network.clearBrowserCookies');
   await shot(b, '41-登录页-英文.png', { url: BASE + '/?theme=dark#/login', wait: 2200, full: false });

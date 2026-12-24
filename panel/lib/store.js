@@ -10,7 +10,9 @@ const DEFAULT_SETTINGS = {
   siteName: 'Danke',
   publicProbe: false,       // 未登录也可查看探针（不显示 IP）
   autoUpdateAgents: true,   // 面板升级后节点自动更新
-  probeSort: 'default',     // 探针排序：default / online / speed / traffic / cpu / name
+  probeSort: 'default',     // 兼容旧字段：节点排序
+  probeNodeSort: 'default', // 探针组内节点排序：default / online / speed / traffic / cpu / name
+  probeGroupSort: 'default',// 探针设备组排序：default / id / online / speed / traffic / name
   defaultPortMin: 10000,  defaultPortMax: 60000,
 };
 

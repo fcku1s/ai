@@ -333,21 +333,50 @@ function probeNodes(viewer, withHist) {
     if (withHist && L) item.hist = L.hist.slice(-240);
     list.push(item);
   }
-  // 探针排序：可在「系统设置 → 探针排序方式」中调整；默认按分组、名称，掉线时行不跳动
-  const mode = db.settings.probeSort || 'default';
-  const byGroup = (a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN');
-  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.group).localeCompare(String(b.group), 'zh-CN');
+  // 探针排序：设备组和组内节点分别排序，可在「系统设置」中调整
+  const nodeSort = db.settings.probeNodeSort || db.settings.probeSort || 'default';
+  const groupSort = db.settings.probeGroupSort || 'default';
   const total = x => (x.up || 0) + (x.down || 0);
   const traffic = x => (x.txTotal || 0) + (x.rxTotal || 0);
-  if (mode === 'online') list.sort((a, b) => Number(b.online) - Number(a.online) || byGroup(a, b));
-  else if (mode === 'speed') list.sort((a, b) => total(b) - total(a) || byGroup(a, b));
-  else if (mode === 'traffic') list.sort((a, b) => traffic(b) - traffic(a) || byGroup(a, b));
-  else if (mode === 'cpu') list.sort((a, b) => (b.cpu || 0) - (a.cpu || 0) || byGroup(a, b));
-  else if (mode === 'name') list.sort(byName);
-  else list.sort(byGroup);
-  return list;
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.group).localeCompare(String(b.group), 'zh-CN');
+  const nodeCmp = (a, b) => {
+    if (nodeSort === 'online') return Number(b.online) - Number(a.online) || byName(a, b);
+    if (nodeSort === 'speed') return total(b) - total(a) || byName(a, b);
+    if (nodeSort === 'traffic') return traffic(b) - traffic(a) || byName(a, b);
+    if (nodeSort === 'cpu') return (b.cpu || 0) - (a.cpu || 0) || byName(a, b);
+    return byName(a, b);
+  };
+  // 先按设备组汇总，再按设备组排序方式排列；组内节点按节点排序方式排列
+  const gmap = new Map();
+  for (const x of list) {
+    let g = gmap.get(x.groupId);
+    if (!g) { g = { id: x.groupId, name: x.group, online: 0, total: 0, traffic: 0, nodes: [] }; gmap.set(x.groupId, g); }
+    if (x.online) g.online++;
+    g.total += total(x);
+    g.traffic += traffic(x);
+    g.nodes.push(x);
+  }
+  const groupName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.id).localeCompare(String(b.id), 'zh-CN');
+  const groupCmp = (a, b) => {
+    if (groupSort === 'id') {
+      const an = Number(a.id), bn = Number(b.id);
+      const idCmp = Number.isFinite(an) && Number.isFinite(bn) ? an - bn : String(a.id).localeCompare(String(b.id), 'zh-CN');
+      return idCmp || groupName(a, b);
+    }
+    if (groupSort === 'online') return b.online - a.online || groupName(a, b);
+    if (groupSort === 'speed') return b.total - a.total || groupName(a, b);
+    if (groupSort === 'traffic') return b.traffic - a.traffic || groupName(a, b);
+    return groupName(a, b);
+  };
+  const out = [];
+  for (const g of [...gmap.values()].sort(groupCmp)) {
+    g.nodes.sort(nodeCmp);
+    out.push(...g.nodes);
+  }
+  return out;
 }
 const PROBE_SORTS = ['default', 'online', 'speed', 'traffic', 'cpu', 'name'];
+const PROBE_GROUP_SORTS = ['default', 'id', 'online', 'speed', 'traffic', 'name'];
 function probeSnapshot(viewer, withHist) {
   const nodes = probeNodes(viewer, withHist);
   const on = nodes.filter(n => n.online);
@@ -465,6 +494,6 @@ function start() {
 
 module.exports = {
   agentSync, agentAuth, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag, requestDiag,
-  probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE, PROBE_SORTS,
+  probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE, PROBE_SORTS, PROBE_GROUP_SORTS,
   get rev() { return rev; },
 };
