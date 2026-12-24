@@ -188,16 +188,15 @@ function nodeOnline24(nodes) {
     const g = db().deviceGroups[n.groupId];
     const region = n.region || '';
     const regionCode = n.regionCode || '';
-    // 按设备组汇总成一行：离线的服务器也计入波纹，但不单独占一行
-    const key = `${n.groupId || ''}`;
+    // 按设备组 + 地区合并成一行：同地区补机 / 多台服务器共用一个波形，不额外增加离线服务器行
+    const key = `${n.groupId || ''}:${regionCode || region || n.id}`;
     let row = rows.get(key);
     if (!row) {
       row = {
-        id: key, name: g?.name || n.name, region: '', regionCode: '',
+        id: key, name: n.name, region, regionCode,
         groupId: n.groupId || '', group: g?.name || '',
         online: false, buckets: new Array(slots).fill(-1),
         nodes: [], start, slotMs,
-        _sum: new Array(slots).fill(0), _cnt: new Array(slots).fill(0),
       };
       rows.set(key, row);
     }
@@ -213,24 +212,20 @@ function nodeOnline24(nodes) {
       const from = start + i * slotMs, to = from + slotMs;
       const pts = mins.filter(x => x.t >= from && x.t < to);
       const v = pts.length ? pts.reduce((s, x) => s + (x.on ?? 1), 0) / pts.length : -1;
-      // 同地区多台服务器取在线比例平均值：有服务器离线时波形变橙，不再被在线节点覆盖
-      if (v >= 0) { row._sum[i] += v; row._cnt[i] += 1; }
+      // 同地区多台服务器取在线率最高值：机器掉线那段时间变红，后面补机上线继续变绿
+      if (v >= 0 && v > row.buckets[i]) row.buckets[i] = v;
     }
   }
   const out = [...rows.values()].map(row => {
-    // 同地区只要还有一台在线，这一类就算在线；当前格按在线比例显示（部分离线为橙色）
+    // 同地区只要还有一台在线，这一类就算在线；全部离线时当前格为 0（红色）
     row.online = row.nodes.some(x => x.online);
-    for (let i = 0; i < slots; i++) {
-      row.buckets[i] = row._cnt[i] ? row._sum[i] / row._cnt[i] : -1;
-    }
-    const totalNodes = row.nodes.length || 1;
-    row.buckets[slots - 1] = row.nodes.filter(x => x.online).length / totalNodes;
+    row.buckets[slots - 1] = row.online ? 1 : 0;
     row.buckets = row.buckets.map(v => v < 0 ? -1 : Math.round(v * 100) / 100);
-    delete row._sum; delete row._cnt;
+    if (row.nodes.length > 1) row.name = row.region || row.regionCode || row.group;
     return row;
   });
   const sev = row => !row.online ? 0 : row.buckets.some(v => v >= 0 && v < 0.99) ? 1 : 2;
-  return out.sort((a, b) => sev(a) - sev(b) || String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.groupId).localeCompare(String(b.groupId), 'zh-CN'));
+  return out.sort((a, b) => sev(a) - sev(b) || String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.regionCode || a.region).localeCompare(String(b.regionCode || b.region), 'zh-CN'));
 }
 
 // 节点 24 小时峰值时段 + 24 小时平均速度：取近 24 小时分钟级速率

@@ -59,33 +59,42 @@ mins.set('jp-1', Array.from({ length: 48 }, (_, i) => ({
 })));
 mins.set('sg-other', []);
 
-console.log('\n[24 小时在线：按设备组汇总，离线服务器计入波纹]');
+console.log('\n[24 小时在线：同地区补机合并，掉线变红、补机后继续绿]');
 const rows = api.nodeOnline24(nodes);
-const g1Row = rows.find(r => r.groupId === 'g1');
-const g2Row = rows.find(r => r.groupId === 'g2');
-ok(!!g1Row && !!g2Row, '按设备组汇总成行');
-ok(rows.length === 2, '同组服务器合并为一行，离线的服务器不另外占一行');
-ok(g1Row.nodes.length === 3 && g1Row.nodes.some(n => n.id === 'sg-old') && g1Row.nodes.some(n => n.id === 'sg-new') && g1Row.nodes.some(n => n.id === 'jp-1'), '合并行保留组内全部节点信息（含离线节点）');
-ok(g1Row.name === 'Overseas' && g2Row.name === 'Entry', '行名称使用设备组名称');
-ok(g1Row.online === true, '组内只要有一台在线，整行视为在线');
-ok(g1Row.buckets[15] === 0.67, '组内 2/3 在线时波形按在线比例显示部分在线（橙色）');
-ok(g1Row.buckets[47] === 0.67, '当前离线节点也计入当前格（2/3 = 67%）');
-ok(g1Row.buckets[0] === 0.33, '历史在线比例包含离线服务器');
-ok(g2Row.buckets[47] === 0, '整组离线时当前格显示 0（红色）');
+const sg = rows.find(r => r.groupId === 'g1' && r.regionCode === 'SG');
+const jp = rows.find(r => r.groupId === 'g1' && r.regionCode === 'JP');
+const sgOther = rows.find(r => r.groupId === 'g2' && r.regionCode === 'SG');
+ok(!!sg && !!jp && !!sgOther, '按设备组 + 地区分组，保留国旗地区信息');
+ok(rows.filter(r => r.groupId === 'g1' && r.regionCode === 'SG').length === 1, '同组同地区两个新加坡节点合并成 1 行');
+ok(sg.nodes.length === 2 && sg.nodes.some(n => n.id === 'sg-old') && sg.nodes.some(n => n.id === 'sg-new'), '合并行保留两个节点的当前信息');
+ok(sg.online === true, '同地区只要有一台在线，整行视为在线');
+ok(sg.buckets[15] === 1, '旧节点在线时段显示绿色（不被离线的新节点拖黄）');
+ok(sg.buckets[25] === 1, '补机成功后新节点在线时段继续显示绿色');
+ok(sg.buckets[47] === 1, '当前时段有节点在线显示绿色');
+ok(sg.regionCode === 'SG', '行保留地区代码用于显示国旗');
+ok(sgOther.buckets[47] === 0, '不同设备组不合并，当前离线显示 0（红色）');
+ok(jp.buckets[47] === 1 && jp.buckets[0] === 1, '正常在线节点保持在线');
 
-console.log('\n[掉线与全部离线]');
+// 掉线空窗期：旧节点先离线，新节点稍后才补上 → 空窗红色，补上后恢复绿色
+const gapNodes = [
+  { id: 'gap-old', name: 'Gap Old', region: 'Gap', regionCode: 'GP', groupId: 'g1' },
+  { id: 'gap-new', name: 'Gap New', region: 'Gap', regionCode: 'GP', groupId: 'g1' },
+];
+mins.set('gap-old', Array.from({ length: 48 }, (_, i) => ({ t: start + i * slotMs + 60e3, on: i < 10 ? 1 : 0 })));
+mins.set('gap-new', Array.from({ length: 48 }, (_, i) => ({ t: start + i * slotMs + 60e3, on: i >= 12 ? 1 : 0 })));
+const gapRow = api.nodeOnline24(gapNodes).find(r => r.regionCode === 'GP');
+ok(gapRow.buckets[9] === 1, '掉线前显示绿色');
+ok(gapRow.buckets[10] === 0 && gapRow.buckets[11] === 0, '机器掉线且尚未补上时显示红色');
+ok(gapRow.buckets[12] === 1, '补机上线后继续显示绿色');
+
+console.log('\n[掉线显示红色]');
 online.delete('sg-new');
 const rowsOff = api.nodeOnline24(nodes);
-const g1Off = rowsOff.find(r => r.groupId === 'g1');
-ok(g1Off.buckets[47] === 0.33, '部分服务器离线时当前格按在线比例显示（1/3 = 33%）');
-ok(g1Off.online === true, '仍有服务器在线时整行视为在线');
-online.delete('jp-1');
-const rowsAllOff = api.nodeOnline24(nodes);
-const g1All = rowsAllOff.find(r => r.groupId === 'g1');
-ok(g1All.online === false, '组内全部离线时整行离线');
-ok(g1All.buckets[47] === 0, '全部掉线时当前格立即为 0（前端显示红色）');
-ok(g1All.buckets[0] === 0.33, '历史时段仍按各节点历史在线比例计算，不因当前全部离线而清空');
-ok(g2Row.buckets[0] === -1, '从未有过数据的时段保持 -1（无数据）');
+const sgOff = rowsOff.find(r => r.groupId === 'g1' && r.regionCode === 'SG');
+ok(sgOff.online === false, '同地区全部离线时整行离线');
+ok(sgOff.buckets[47] === 0, '当前掉线时最后一格立即为 0（前端显示红色）');
+ok(sgOff.buckets[0] === 0, '历史离线时段为 0（前端显示红色）');
+ok(sgOther.buckets[0] === -1, '从未有过数据的时段保持 -1（无数据）');
 online.add('sg-new'); online.add('jp-1');
 
 console.log('\n[日常高峰期]');
