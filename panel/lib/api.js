@@ -177,23 +177,84 @@ function trafficSeries(userId, days = 30) {
 }
 
 // 节点 24 小时在线情况：每 30 分钟一格，共 48 格；无数据为 -1，有数据为在线率 0~1
+// 同一设备组、同一地区的节点合并为一行：补机成功后旧节点和新节点归为一类，不再多出一个新加坡节点
 function nodeOnline24(nodes) {
   const now = Date.now();
   const slotMs = 30 * 60e3, slots = 48;
   const end = Math.ceil(now / slotMs) * slotMs;
   const start = end - slots * slotMs;
-  return nodes.map(n => {
+  const rows = new Map();
+  for (const n of nodes) {
+    const g = db().deviceGroups[n.groupId];
+    const region = n.region || '';
+    const regionCode = n.regionCode || '';
+    const key = `${n.groupId || ''}:${regionCode || region || n.id}`;
+    let row = rows.get(key);
+    if (!row) {
+      row = {
+        id: key, name: n.name, region, regionCode,
+        groupId: n.groupId || '', group: g?.name || '',
+        online: false, buckets: new Array(slots).fill(-1),
+        nodes: [], start, slotMs,
+      };
+      rows.set(key, row);
+    }
+    const online = core.isOnline(n.id);
+    const L = core.live?.get(n.id);
+    row.nodes.push({
+      id: n.id, name: n.name, region, regionCode, online,
+      lastSeen: L?.lastSeen || null,
+    });
+    if (online) row.online = true;
     const mins = core.nodeMinutes(n.id) || [];
-    const buckets = [];
     for (let i = 0; i < slots; i++) {
       const from = start + i * slotMs, to = from + slotMs;
       const pts = mins.filter(x => x.t >= from && x.t < to);
       let v = pts.length ? pts.reduce((s, x) => s + (x.on ?? 1), 0) / pts.length : -1;
-      if (i === slots - 1 && core.isOnline(n.id)) v = 1;
-      buckets.push(v < 0 ? -1 : Math.round(v * 100) / 100);
+      if (i === slots - 1) v = online ? 1 : 0; // 当前格实时反映在线/掉线，掉线立即变红
+      if (v >= 0 && v > row.buckets[i]) row.buckets[i] = v;
     }
-    return { id: n.id, name: n.name, region: n.region || '', regionCode: n.regionCode || '', group: db().deviceGroups[n.groupId]?.name || '', online: core.isOnline(n.id), buckets };
-  }).sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.name).localeCompare(String(b.name), 'zh-CN'));
+  }
+  const out = [...rows.values()].map(row => {
+    // 同地区只要还有一台在线，这一类就算在线；全部离线时当前格为 0（红色）
+    row.online = row.nodes.some(x => x.online);
+    row.buckets[slots - 1] = row.online ? 1 : 0;
+    row.buckets = row.buckets.map(v => v < 0 ? -1 : Math.round(v * 100) / 100);
+    if (row.nodes.length > 1) row.name = row.region || row.regionCode || row.group;
+    return row;
+  });
+  return out.sort((a, b) => String(a.group).localeCompare(String(b.group), 'zh-CN') || String(a.regionCode || a.region).localeCompare(String(b.regionCode || b.region), 'zh-CN'));
+}
+
+// 节点日常高峰期：取近 24 小时分钟级速率，以最高速率为中心，找出连续 ≥60% 高峰速率的时段
+function nodePeaks(nodes) {
+  const now = Date.now(), from = now - 24 * 3600e3;
+  return nodes.map(n => {
+    const mins = (core.nodeMinutes(n.id) || [])
+      .filter(x => x.t >= from && x.t <= now)
+      .map(x => ({ ...x, total: (x.up || 0) + (x.down || 0) }))
+      .filter(x => x.total > 0)
+      .sort((a, b) => a.t - b.t);
+    const g = db().deviceGroups[n.groupId];
+    const base = {
+      id: n.id, name: n.name, region: n.region || '', regionCode: n.regionCode || '',
+      groupId: n.groupId || '', group: g?.name || '', online: core.isOnline(n.id), peak: null,
+    };
+    if (!mins.length) return base;
+    let peakIdx = 0;
+    for (let i = 1; i < mins.length; i++) if (mins[i].total > mins[peakIdx].total) peakIdx = i;
+    const peak = mins[peakIdx], threshold = peak.total * 0.6;
+    let lo = peakIdx, hi = peakIdx;
+    while (lo > 0 && mins[lo - 1].total >= threshold && mins[lo].t - mins[lo - 1].t <= 90e3) lo--;
+    while (hi < mins.length - 1 && mins[hi + 1].total >= threshold && mins[hi + 1].t - mins[hi].t <= 90e3) hi++;
+    const start = mins[lo].t, end = mins[hi].t + 60e3;
+    base.peak = {
+      start, end, durationMs: end - start,
+      speedBps: peak.total, up: peak.up || 0, down: peak.down || 0,
+      minutes: hi - lo + 1,
+    };
+    return base;
+  }).sort((a, b) => (b.peak?.speedBps || 0) - (a.peak?.speedBps || 0));
 }
 
 /* =================================================================== */
@@ -343,6 +404,7 @@ route('GET', '/api/dashboard', 'user', ctx => {
     return g && !g.hideInProbe && canUseGroup(ctx.user, g);
   });
   out.nodeOnline = nodeOnline24(onlineNodes);
+  out.nodePeaks = nodePeaks(onlineNodes);
   return out;
 });
 
@@ -380,7 +442,16 @@ route('DELETE', '/api/rules/:id', 'user', ctx => {
   core.bumpRev(); store.save();
   return { ok: true };
 });
-route('GET', '/api/rules/:id/diag', 'user', ctx => ({ rule: ruleView(ownRule(ctx, ctx.params.id)), nodes: core.ruleDiag(ownRule(ctx, ctx.params.id)) }));
+route('GET', '/api/rules/:id/diag', 'user', ctx => {
+  const r = ownRule(ctx, ctx.params.id);
+  // 点击「诊断」立即让入口 / 出口节点重新测试一次，不等 60 秒定时任务
+  if (ctx.query.get('refresh') === '1') {
+    for (const n of Object.values(db().nodes)) {
+      if (n.groupId === r.entryGroupId || n.groupId === r.exitGroupId) core.requestDiag(n.id);
+    }
+  }
+  return { rule: ruleView(r), nodes: core.ruleDiag(r), at: Date.now() };
+});
 route('POST', '/api/rules/batch', 'user', async ctx => {
   const b = await ctx.body();
   const action = U.oneOf(String(b.action), ['enable', 'disable', 'delete', 'reset'], '操作');
@@ -768,4 +839,4 @@ async function handle(req, res, url) {
   throw new HttpError(404, '接口不存在');
 }
 
-module.exports = { handle, applyPlan };
+module.exports = { handle, applyPlan, nodeOnline24, nodePeaks };

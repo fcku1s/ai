@@ -24,6 +24,276 @@ function toggleTheme() {
 }
 const C = n => getComputedStyle(document.documentElement).getPropertyValue('--' + n).trim();
 
+/* ---------------- 语言（中文 / English） ---------------- */
+let LANG = localGet('lang') === 'en' ? 'en' : 'zh';
+document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+const EN = {
+  '总览': 'Overview', '转发规则': 'Forwarding Rules', '个人中心': 'Account', '探针': 'Probe',
+  '管理': 'Management', '设备组': 'Device Groups', '节点': 'Nodes', '用户': 'Users', '用户组': 'User Groups',
+  '套餐与兑换码': 'Plans & Codes', '系统设置': 'Settings', '审计日志': 'Audit Log',
+  '流量与账户概览': 'Traffic & account overview', '端口转发与隧道': 'Port forwarding & tunnels',
+  '入口 / 出口节点分组与对接': 'Entry / exit node groups & onboarding', '已接入的服务器': 'Connected servers',
+  '账号、额度与限速': 'Accounts, quotas & limits', '控制用户可用的设备组': 'Control which device groups users can access',
+  '账户安全与套餐': 'Account security & plans', '最近 500 条操作记录': 'Latest 500 operations',
+  '管理员': 'Admin', '普通用户': 'User', '所有用户': 'All users', '不限': 'Unlimited', '永久': 'Never',
+  '登录': 'Sign in', '登录控制台': 'Sign in to console', '欢迎回来，请输入账号信息': 'Welcome back. Enter your account details.',
+  '用户名': 'Username', '密码': 'Password', '两步验证码': 'Two-factor code',
+  '请打开身份验证器 App 查看': 'Open your authenticator app to view the code', '6 位数字': '6-digit code',
+  '查看公开探针': 'View public probe', '更快的中转，': 'Faster relay,', '看得见': 'visible', '的带宽。': ' bandwidth.',
+  '端到端加密隧道、实时节点探针与 24 小时在线监控。每一次转发都清晰可见。': 'End-to-end encrypted tunnels, real-time node probes, and 24/7 uptime monitoring. Every byte is visible.',
+  '预连接隧道': 'Preconnected tunnel', '端到端加密': 'End-to-end encrypted', '在线监控': 'Uptime monitoring',
+  '首页': 'Home', '设置': 'Settings', '切换深浅主题': 'Toggle theme', '退出登录': 'Sign out', '切换浅色 / 深色': 'Toggle light / dark theme',
+  'Language / 语言': 'Language',
+  '今日流量': "Today's traffic", '（全站）': ' (site-wide)', '昨日流量': "Yesterday's traffic",
+  '今日 00:00 至今': 'Today since 00:00', '昨日全天': 'Full day yesterday', '已用流量': 'Used traffic', '额度': 'Quota',
+  'IP 更换次数': 'IP changes', '节点出口 IP 变动次数': 'Node egress IP changes', '补机次数': 'Replacements',
+  '同地区新节点替换旧节点': 'Same-region replacement', '平均补机时长': 'Avg. replacement time',
+  '从离线到补机上线': 'Offline → online', '节点 24 小时在线情况': '24-hour node uptime',
+  '每格 30 分钟 · 绿色为在线 · 红色为掉线': '30 min per cell · green online · red offline',
+  '每格 30 分钟 · 绿色为在线': '30 min per cell · green online', '暂无节点': 'No nodes', '暂无': 'None',
+  '节点日常高峰期': 'Daily peak hours', '近 24 小时': 'Last 24 hours', '今日流量排行': "Today's traffic ranking",
+  '近 30 天流量': '30-day traffic', '全站每日流量': 'Site-wide daily traffic', '账户每日流量': 'Account daily traffic',
+  '近 30 天占比': 'Share of 30 days', '无数据': 'No data', '在线': 'Online', '部分在线': 'Partial', '掉线': 'Offline',
+  '当前离线': 'Offline now', '当前在线': 'Online now', '离线': 'Offline', '暂无流量数据': 'No traffic data',
+  '分组': 'Group', '所有': 'All', '所有分组': 'All groups', '状态': 'Status', 'v4 地区': 'IPv4', 'v6 地区': 'IPv6',
+  '出口 IP': 'Egress IP', '速率': 'Speed', '开机时长': 'Uptime', '流量': 'Traffic', '存储': 'Storage', '操作': 'Actions',
+  '重试': 'Retry', '连接成功': 'Connected', '连接失败，请检查网络': 'Connection failed. Check your network.',
+  '正在连接…': 'Connecting…', '终端（直接进入服务器）': 'Terminal (direct server access)', '节点离线，无法打开终端': 'Node offline; terminal unavailable',
+  '24 小时曲线': '24-hour chart', '详情': 'Details', '卸载探针': 'Uninstall probe', '删除所有离线服务器': 'Delete all offline nodes',
+  '节点离线': 'Node offline', '实时上传 ↑': 'Live upload ↑', '实时下载 ↓': 'Live download ↓', '累计上传': 'Total upload', '累计下载': 'Total download',
+  '近 1 小时在线情况': 'Last 1 hour uptime', '无掉线': 'No drops', '60 分钟前': '60 min ago', '现在': 'Now',
+  '数据积累中…': 'Collecting data…', '核': 'cores', '个服务器在线': 'nodes online', '个服务器离线': 'nodes offline',
+  '共': 'Total', '个服务器': 'nodes', '该分组没有服务器': 'No nodes in this group',
+  '还没有节点接入。在「设备组 → 对接」复制安装命令到服务器执行即可。': 'No nodes connected yet. Copy the install command from "Device Groups → Connect" and run it on your server.',
+  '已掉线': 'Disconnected', '登录已过期，请重新登录后继续使用': 'Your session has expired. Please sign in again.',
+  '重新登录': 'Sign in again', '已复制': 'Copied', '保存': 'Save', '取消': 'Cancel', '确定': 'Confirm', '删除': 'Delete',
+  '创建': 'Create', '编辑': 'Edit', '更多 ▾': 'More ▾', '诊断': 'Diagnose', '暂停规则': 'Pause rule', '启用规则': 'Enable rule',
+  '删除规则': 'Delete rule', '新建规则': 'New rule', '批量导入': 'Batch import', '导出所选': 'Export selected',
+  '启用': 'Enable', '暂停': 'Pause', '清零流量': 'Reset traffic', '流量统计': 'Traffic stats', '显示所有用户': 'Show all users',
+  '搜索名称 / 端口 / 目标': 'Search name / port / target', '名称': 'Name', '入口': 'Entry', '出口': 'Exit', '目标': 'Target',
+  '已用': 'Used', '规则': 'Rules', '限速': 'Speed limit', '到期': 'Expires', '正常': 'Active', '今日': 'Today', '昨日': 'Yesterday',
+  '没有匹配的规则': 'No matching rules', '还没有转发规则，点击右上角「新建规则」': 'No forwarding rules yet. Click "New rule" in the top right.',
+  '复制': 'Copy', '导出': 'Export', '导入': 'Import', '规则已创建，约 3 秒内生效': 'Rule created. It takes effect in about 3 seconds.',
+  '已保存，约 3 秒内生效': 'Saved. It takes effect in about 3 seconds.', '可用范围': 'Available range', '留空随机': 'Random if empty',
+  '监听端口': 'Listen port', '目标地址': 'Target addresses',
+  '多个目标时按下方的负载均衡策略分配，不可用的目标会自动跳过': 'Multiple targets are balanced by the policy below; unavailable targets are skipped automatically.',
+  '高级选项': 'Advanced options', '协议': 'Protocol', '负载均衡': 'Load balancing', '主备（按顺序故障转移）': 'Failover (in order)',
+  '轮询': 'Round robin', '随机': 'Random', '最少连接': 'Least connections',
+  '向目标发送 PROXY protocol v1（传递客户端真实 IP）': 'Send PROXY protocol v1 to targets (pass real client IP)',
+  '允许转发到内网 / 本机地址（仅管理员）': 'Allow forwarding to private / local addresses (admin only)',
+  '所属用户': 'Owner', '编辑规则': 'Edit rule', '例如：香港 IPLC 01': 'e.g. Hong Kong IPLC 01',
+  '规则（每行一条）': 'Rules (one per line)', '失败': 'Failed', '等待首次测试': 'Waiting for first test',
+  '测试于': 'Tested', '连通性诊断': 'Connectivity diagnosis', '正在重新测试…': 'Re-testing…', '实时结果': 'Live result',
+  '节点每 60 秒测试一次，请稍候': 'Nodes test every 60 seconds. Please wait.',
+  '入口 / 出口设备组中还没有节点': 'No nodes in the entry / exit device groups', '加载中…': 'Loading…',
+  '新建设备组': 'New device group', '类型': 'Type', '倍率': 'Multiplier', '可用用户组': 'User groups', '端口范围': 'Port range',
+  '隧道': 'Tunnel', '已转发': 'Forwarded', '对接 ▾': 'Connect ▾', '探针隐藏': 'Hidden in probe', '探针不显示 IP': 'Hide IP in probe',
+  '不加密': 'Plain', '不加密（仅认证）': 'Plain (auth only)',
+  '还没有设备组。先创建一个「入口」组，再把服务器对接进来。': 'No device groups yet. Create an entry group first, then connect your servers.',
+  '复制在线安装命令': 'Copy online install command', '离线部署': 'Offline deployment', '查看节点配置': 'View node config',
+  '重置令牌': 'Reset token', '清零转发统计': 'Reset forwarding stats', '一键安装命令（root 执行）': 'One-line install command (run as root)',
+  '面板地址': 'Panel URL', '设备组令牌': 'Device group token',
+  '令牌等同于该组节点的登录凭据，泄露后请立即「重置令牌」': "The token is the login credential for this group's nodes. Reset it immediately if leaked.",
+  '端口': 'Port', '请在防火墙放行该端口': 'Allow this port in your firewall', '卸载': 'Uninstall',
+  '编辑设备组': 'Edit device group', '流量倍率': 'Traffic multiplier', '连接地址': 'Connect address',
+  '可留空，默认使用节点公网 IP': 'Optional; defaults to node public IP', '端口下限': 'Port min', '端口上限': 'Port max',
+  '隧道端口': 'Tunnel port', '隧道加密': 'Tunnel encryption', 'AES-256-GCM（推荐，有 AES-NI 时最快）': 'AES-256-GCM (recommended; fastest with AES-NI)',
+  '故障转移出口组': 'Failover exit group', '不设置': 'None', '本组节点全部不可用时，入口自动改走该组': 'If all nodes in this group are unavailable, the entry switches to this group',
+  '在探针中隐藏（普通用户与公开探针看不到）': 'Hide in probe (invisible to users and public probe)',
+  '探针显示 IP（仅管理员可见，普通用户看不到 IP）': 'Show IP in probe (admin only; users never see IPs)',
+  '备注': 'Note', '已创建，点击「对接」复制安装命令': 'Created. Click "Connect" to copy the install command.', '已保存': 'Saved',
+  '删除设备组': 'Delete device group', '节点配置': 'Node config', '新建用户': 'New user', '编辑用户': 'Edit user',
+  '重置密码': 'Reset password', '角色': 'Role', '无': 'None', '流量额度（GB）': 'Traffic quota (GB)', '到期日期': 'Expiry date',
+  '留空 = 永久': 'Empty = never expires', '限速（Mbps）': 'Speed limit (Mbps)', '该用户所有规则共享，0 = 不限': 'Shared by all rules; 0 = unlimited',
+  '规则数上限': 'Max rules', '单节点连接数上限': 'Max connections per node', '每月 1 日自动清零已用流量': 'Reset used traffic on the 1st of each month',
+  '启用账号': 'Enable account', '开通套餐': 'Apply plan', '清零已用流量': 'Reset used traffic', '关闭两步验证': 'Disable 2FA',
+  '删除用户': 'Delete user', '套餐': 'Plan', '不限流量': 'Unlimited', '开通': 'Apply', '已开通': 'Plan applied',
+  '新建用户组': 'New user group', '编辑用户组': 'Edit user group',
+  '用户组用来控制「谁能用哪些设备组」：在设备组里勾选允许的用户组；没有勾选任何用户组的设备组对所有用户开放。': 'User groups control who can access which device groups. Select allowed user groups on a device group; if none are selected, it is open to all users.',
+  '新建套餐': 'New plan', '生成兑换码': 'Generate codes', '兑换码': 'Redeem codes', '未使用': 'Unused', '已使用': 'Used',
+  '使用者': 'Used by', '生成时间': 'Created', '点击复制': 'Click to copy', '编辑套餐': 'Edit plan', '流量（GB）': 'Traffic (GB)',
+  '有效天数': 'Valid days', '0 = 永久': '0 = never expires', '连接数上限': 'Max connections', '开通后加入用户组': 'Add to user group after activation',
+  '不变': 'Unchanged', '每月 1 日重置流量': 'Reset traffic on the 1st of each month', '删除套餐': 'Delete plan', '数量': 'Count',
+  '一次最多 500 个': 'Up to 500 at a time', '全部复制': 'Copy all', '请先创建套餐': 'Create a plan first',
+  '账户信息': 'Account info', '兑换套餐': 'Redeem plan', '兑换': 'Redeem', '修改密码': 'Change password', '原密码': 'Current password',
+  '新密码': 'New password', '两步验证': 'Two-factor authentication', '已开启': 'Enabled', '未开启': 'Disabled',
+  '开启后登录需要输入身份验证器（Google Authenticator、Microsoft Authenticator、1Password 等）生成的 6 位动态码，即使密码泄露也无法登录。': 'After enabling, sign-in requires a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, etc.), even if your password is leaked.',
+  '开启两步验证': 'Enable 2FA', '密码已修改': 'Password changed',
+  '1. 在验证器 App 中选择「手动输入密钥」，填入：': '1. In your authenticator app, choose "Enter setup key manually" and enter:',
+  '2. 输入 App 显示的 6 位验证码': '2. Enter the 6-digit code from the app', '确认开启': 'Confirm', '两步验证已开启': '2FA enabled',
+  '已关闭': 'Disabled', '登录密码': 'Login password', '当前验证码': 'Current code', '关闭': 'Disable', '站点': 'Site', '站点名称': 'Site name',
+  '默认端口下限': 'Default port min', '默认端口上限': 'Default port max',
+  '公开探针（未登录也能查看节点状态，不显示 IP）': 'Public probe (anyone can view node status; IPs hidden)',
+  '节点端自动更新（面板升级后节点自动拉取新版本并校验 SHA-256）': 'Auto-update nodes (pull new version and verify SHA-256 after panel upgrade)',
+  '保存设置': 'Save settings', '当前节点端 SHA-256': 'Current agent SHA-256', '安全': 'Security', '时间': 'Time', '系统': 'System',
+  '暂无记录': 'No records', '已暂停': 'Paused', '已启用': 'Enabled', '已删除': 'Deleted', '请先勾选规则': 'Select rules first',
+  '请先勾选要导出的规则': 'Select rules to export first', '批量': 'Batch', '请先在「设备组」中创建入口组': 'Create an entry group in "Device Groups" first',
+  '暂无可用入口，请联系管理员': 'No entry group available. Contact an administrator.', '地区': 'Region', '地区代码': 'Region code',
+  '公网 IP': 'Public IP', '版本': 'Version', '接入时间': 'Connected at', '编辑节点': 'Edit node', '留空使用公网 IP': 'Empty uses public IP',
+  '出口节点：入口通过此地址连接隧道（例如内网 / 专线 IP）': 'Exit node: entry connects to the tunnel via this address (e.g. LAN / private IP)',
+  '删除节点': 'Delete node', '例如：香港': 'e.g. Hong Kong', '节点': 'Nodes', '用户': 'Users', '规则': 'Rules',
+};
+Object.assign(EN, {
+  '今日流量（全站）': "Today's traffic (site-wide)", '昨日流量（全站）': "Yesterday's traffic (site-wide)",
+  '批量导入规则': 'Batch import rules',
+  '支持两种格式：JSON（与导出格式相同，listen_port 为 0 表示随机端口）或「名称#监听端口#目标地址#目标端口」': 'Two formats: JSON (same as export; listen_port 0 = random port) or "name#listenPort#targetHost#targetPort" per line.',
+  '按 UTC+8 自然日统计，已按入口与出口倍率计费。': 'Counted by UTC+8 calendar day; entry and exit multipliers applied.',
+  '入口（用户连接的服务器）': 'Entry (server users connect to)', '出口（隧道落地服务器）': 'Exit (tunnel landing server)',
+  '域名或 IP，显示给用户 / 用户连接时使用': 'Domain or IP shown to users for connections',
+  '出口组：入口通过此地址连接隧道（例如内网 / 专线 IP）': 'Exit group: entry connects to the tunnel via this address (e.g. LAN / private IP)',
+  '重置后该组所有节点会立即断开，需用新命令重新安装。出口组的隧道密钥也会同时更换。确定吗？': 'All nodes in this group will disconnect and must be reinstalled with the new command. Tunnel keys will also rotate. Continue?',
+  '令牌已重置': 'Token reset', '服务器需已安装 Node.js 18.15 以上版本': 'Node.js 18.15+ must be installed on the server',
+  '修改 install.sh 中下载 agent.js 的一行为复制本地文件，或直接按下方方式运行：': 'Edit install.sh so it copies the local agent.js instead of downloading, or run it as shown below:',
+  '在能联网的电脑下载': 'Download', '，上传到服务器同一目录': ' on a computer with internet access and upload both files to the same directory on the server',
+  '用户丢失验证器时使用。': 'Use this when the user has lost their authenticator.',
+  '还没有用户组': 'No user groups yet', '用户数': 'Users', '还没有套餐': 'No plans yet', '暂无兑换码': 'No redeem codes',
+  '不限速': 'Unlimited speed', '每月重置': 'Resets monthly', '到期时间': 'Expires', '规则数': 'Rules',
+  '至少 8 位，需同时包含字母和数字；修改后其他设备会自动下线': 'At least 8 characters with letters and numbers; other devices will be signed out',
+  '开启后登录需要输入身份验证器（Google Authenticator、Microsoft Authenticator、1Password 等）生成的 6 位动态码，即使密码泄露也无法登录。': 'After enabling, sign-in requires a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, etc.), even if your password is leaked.',
+  '· 密码使用 scrypt 加盐哈希存储；登录失败 10 次锁定 IP 15 分钟': '· Passwords are stored as salted scrypt hashes; 10 failed logins lock the IP for 15 minutes',
+  '· 会话 Cookie：HttpOnly + SameSite=Strict（HTTPS 下启用 __Host- 前缀与 Secure）': '· Session cookie: HttpOnly + SameSite=Strict (__Host- prefix and Secure over HTTPS)',
+  '· 所有写操作校验来源，防 CSRF；严格 CSP 禁止内联脚本': '· All writes validate origin (CSRF protection); strict CSP blocks inline scripts',
+  '· 普通用户无法转发到内网 / 本机地址（防 SSRF）': '· Regular users cannot forward to private / local addresses (SSRF protection)',
+  '· 节点令牌只保存哈希索引，可随时重置': '· Node tokens are stored as hash indexes and can be reset anytime',
+  '开启后登录需要输入身份验证器': 'After enabling, sign-in requires an authenticator code',
+  '系统': 'System', '登录失败': 'Login failed', '登录': 'Sign in', '新建规则': 'New rule', '修改规则': 'Edit rule',
+  '删除规则': 'Delete rule', '新建用户': 'New user', '修改用户': 'Edit user', '删除用户': 'Delete user',
+  '修改密码': 'Change password', '开启两步验证': 'Enable 2FA', '关闭两步验证': 'Disable 2FA', '兑换套餐': 'Redeem plan',
+  '修改设置': 'Update settings', '重置令牌': 'Reset token', '新建设备组': 'New device group', '修改设备组': 'Edit device group',
+  '删除设备组': 'Delete device group', '新建套餐': 'New plan', '修改套餐': 'Edit plan', '删除套餐': 'Delete plan',
+  '生成兑换码': 'Generate codes', '删除兑换码': 'Delete code', '修改节点': 'Edit node', '删除节点': 'Delete node',
+  '下发卸载': 'Uninstall requested', '删除离线节点': 'Delete offline nodes', '批量操作': 'Batch operation',
+  '正常': 'Active', '停用': 'Disabled', '已过期': 'Expired', '流量用尽': 'Quota exhausted', '已暂停': 'Paused',
+});
+
+function tr(s) {
+  if (LANG !== 'en' || !s) return s;
+  const m = String(s).match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const lead = m[1], core = m[2], trail = m[3];
+  if (!core) return s;
+  if (EN[core]) return lead + EN[core] + trail;
+  let x;
+  if ((x = core.match(/^(\d+) 秒前$/))) return lead + x[1] + 's ago' + trail;
+  if ((x = core.match(/^(\d+) 分钟前$/))) return lead + x[1] + 'm ago' + trail;
+  if ((x = core.match(/^(\d+) 小时前$/))) return lead + x[1] + 'h ago' + trail;
+  if ((x = core.match(/^(\d+) 天前$/))) return lead + x[1] + 'd ago' + trail;
+  if ((x = core.match(/^(\d+) 天 (\d+) 时$/))) return lead + x[1] + 'd ' + x[2] + 'h' + trail;
+  if ((x = core.match(/^(\d+) 时 (\d+) 分$/))) return lead + x[1] + 'h ' + x[2] + 'm' + trail;
+  if ((x = core.match(/^(\d+) 分$/))) return lead + x[1] + 'm' + trail;
+  if ((x = core.match(/^(\d+) 天$/))) return lead + x[1] + 'd' + trail;
+  if ((x = core.match(/^(\d+)% 在线$/))) return lead + x[1] + '% online' + trail;
+  if ((x = core.match(/^正在连接…（第 (\d+)\/3 次）$/))) return lead + 'Connecting… (attempt ' + x[1] + '/3)' + trail;
+  if ((x = core.match(/^在线 · 近 1 小时掉线 (\d+) 次$/))) return lead + 'Online · ' + x[1] + ' drops in the last hour' + trail;
+  if ((x = core.match(/^每格 2 分钟 · 掉线 (\d+) 次$/))) return lead + 'Every 2 min · ' + x[1] + ' drops' + trail;
+  if ((x = core.match(/^IP 更换次数：(\d+) 次(.*)$/))) return lead + 'IP changes: ' + x[1] + (x[2] ? x[2].replace('（最近 ', ' (last ').replace('）', ')') : '') + trail;
+  if ((x = core.match(/^节点 (\d+) 个 · 在线 (\d+)$/))) return lead + 'Nodes ' + x[1] + ' · online ' + x[2] + trail;
+  if ((x = core.match(/^规则 (\d+) \/ (.+)$/))) return lead + 'Rules ' + x[1] + ' / ' + x[2] + trail;
+  const en = v => EN[v] || v;
+  if ((x = core.match(/^额度 (.+)$/))) return lead + 'Quota ' + en(x[1]) + trail;
+  if ((x = core.match(/^已用 (.+)$/))) return lead + 'Used ' + en(x[1]) + trail;
+  if ((x = core.match(/^可用范围 (.+)$/))) return lead + 'Available range ' + en(x[1]) + trail;
+  if ((x = core.match(/^测试于 (.+)$/))) return lead + 'Tested ' + en(x[1]) + trail;
+  if ((x = core.match(/^在线会话（(\d+)）$/))) return lead + 'Active sessions (' + x[1] + ')' + trail;
+  if ((x = core.match(/^为 (.+) 开通套餐$/))) return lead + 'Apply plan for ' + x[1] + trail;
+  if ((x = core.match(/^兑换成功：(.+)$/))) return lead + 'Redeemed: ' + x[1] + trail;
+  if ((x = core.match(/^已生成 (\d+) 个兑换码$/))) return lead + 'Generated ' + x[1] + ' codes' + trail;
+  if ((x = core.match(/^已导入 (\d+) 条，失败 (\d+) 条$/))) return lead + 'Imported ' + x[1] + ', failed ' + x[2] + trail;
+  if ((x = core.match(/^已导入 (\d+) 条$/))) return lead + 'Imported ' + x[1] + ' rules' + trail;
+  if ((x = core.match(/^已删除 (\d+) 台离线服务器$/))) return lead + 'Deleted ' + x[1] + ' offline nodes' + trail;
+  if ((x = core.match(/^已删除 (\d+) 台，失败 (\d+) 台$/))) return lead + 'Deleted ' + x[1] + ', failed ' + x[2] + trail;
+  if ((x = core.match(/^已(启用|暂停|删除|清零流量) (\d+) 条$/))) {
+    const mp = { 启用: 'Enabled', 暂停: 'Paused', 删除: 'Deleted', 清零流量: 'Reset' };
+    return lead + mp[x[1]] + ' ' + x[2] + ' rules' + trail;
+  }
+  if ((x = core.match(/^确定删除规则「(.+)」（端口 (\d+)）吗？$/))) return lead + 'Delete rule "' + x[1] + '" (port ' + x[2] + ')?' + trail;
+  if ((x = core.match(/^确定删除「(.+)」吗？组内节点记录也会删除。$/))) return lead + 'Delete "' + x[1] + '"? Node records in this group will also be deleted.' + trail;
+  if ((x = core.match(/^确定删除「(.+)」吗？组内的用户会变为无用户组。$/))) return lead + 'Delete "' + x[1] + '"? Users in this group will have no user group.' + trail;
+  if ((x = core.match(/^确定删除「(.+)」吗？对应的未使用兑换码将无法兑换。$/))) return lead + 'Delete "' + x[1] + '"? Unused codes for this plan will become invalid.' + trail;
+  if ((x = core.match(/^确定删除「(.+)」吗？若服务器上的节点端仍在运行，它会自动重新接入；要彻底移除请先在服务器上卸载。$/))) return lead + 'Delete "' + x[1] + '"? If the agent is still running, it will reconnect automatically. Uninstall it first to remove completely.' + trail;
+  if ((x = core.match(/^确定删除 (.+) 吗？其全部转发规则会一并删除，无法恢复。$/))) return lead + 'Delete ' + x[1] + '? All forwarding rules will also be deleted permanently.' + trail;
+  if ((x = core.match(/^确定清零 (.+) 的已用流量吗？$/))) return lead + 'Reset used traffic for ' + x[1] + '?' + trail;
+  if ((x = core.match(/^确定关闭 (.+) 的两步验证吗？$/))) return lead + 'Disable two-factor authentication for ' + x[1] + '?' + trail;
+  if ((x = core.match(/^将对 (\d+) 条规则执行「(.+)」，确定吗？$/))) return lead + 'Apply "' + x[2] + '" to ' + x[1] + ' rules?' + trail;
+  if ((x = core.match(/^导出 (\d+) 条规则$/))) return lead + 'Export ' + x[1] + ' rules' + trail;
+  if ((x = core.match(/^已生成 (\d+) 个兑换码$/))) return lead + 'Generated ' + x[1] + ' codes' + trail;
+  if ((x = core.match(/^限速 (.+)$/))) return lead + 'Speed limit ' + en(x[1]) + trail;
+  if ((x = core.match(/^到期 (.+)$/))) return lead + 'Expires ' + en(x[1]) + trail;
+  if ((x = core.match(/^入口 (.+)$/))) return lead + 'Entry ' + x[1] + trail;
+  if ((x = core.match(/^出口 (.+)$/))) return lead + 'Exit ' + x[1] + trail;
+  if ((x = core.match(/^编辑规则 #(\d+)$/))) return lead + 'Edit rule #' + x[1] + trail;
+  if ((x = core.match(/^编辑用户 · (.+)$/))) return lead + 'Edit user · ' + x[1] + trail;
+  if ((x = core.match(/^编辑设备组 · (.+)$/))) return lead + 'Edit device group · ' + x[1] + trail;
+  if ((x = core.match(/^节点配置 · (.+)$/))) return lead + 'Node config · ' + x[1] + trail;
+  if ((x = core.match(/^连接地址 (.+)$/))) return lead + 'Connect address ' + x[1] + trail;
+  if ((x = core.match(/^(.+)（(.+)x）· 加密隧道$/))) return lead + x[1] + ' (' + x[2] + 'x) · encrypted tunnel' + trail;
+  if ((x = core.match(/^(.+)（(.+)x）$/))) return lead + x[1] + ' (' + x[2] + 'x)' + trail;
+  if ((x = core.match(/^#0 不使用隧道，直接转发$/))) return lead + '#0 Direct forwarding (no tunnel)' + trail;
+  if ((x = core.match(/^(.+) 天 · (.+) Mbps · (.+) 条规则( · 每月重置)?$/))) return lead + x[1] + ' · ' + x[2] + ' Mbps · ' + x[3] + ' rules' + (x[4] ? ' · resets monthly' : '') + trail;
+  if ((x = core.match(/^(\d+) 天 · (.+) Mbps$/))) return lead + x[1] + 'd · ' + x[2] + ' Mbps' + trail;
+  if ((x = core.match(/^(.+) 天 · (.+) Mbps$/))) return lead + x[1] + ' · ' + x[2] + ' Mbps' + trail;
+  if ((x = core.match(/^已用 (.+) \/ (.+)$/))) return lead + 'Used ' + x[1] + ' / ' + x[2] + trail;
+  if ((x = core.match(/^(.+) · (\d+) 条规则$/))) return lead + x[1] + ' · ' + x[2] + ' rules' + trail;
+  return s;
+}
+let langObserver = null, langBusy = false;
+function translateDom(root = document.body) {
+  if (LANG !== 'en' || !root || langBusy) return;
+  langBusy = true;
+  try {
+    const walkText = node => {
+      if (!node || node.nodeType !== 3) return;
+      const v = node.nodeValue;
+      if (!v || !/[\u4e00-\u9fff]/.test(v)) return;
+      const t = tr(v);
+      if (t !== v) node.nodeValue = t;
+    };
+    if (root.nodeType === 3) walkText(root);
+    else if (root.nodeType === 1) {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) walkText(n);
+      const els = [root, ...root.querySelectorAll('[title],[placeholder],[aria-label],[data-tip]')];
+      for (const el of els) {
+        for (const a of ['title', 'placeholder', 'aria-label', 'data-tip']) {
+          const v = el.getAttribute?.(a);
+          if (v && /[\u4e00-\u9fff]/.test(v)) { const t = tr(v); if (t !== v) el.setAttribute(a, t); }
+        }
+      }
+    }
+  } finally { langBusy = false; }
+}
+function startLangObserver() {
+  if (langObserver) { langObserver.disconnect(); langObserver = null; }
+  if (LANG !== 'en' || !document.body) return;
+  langObserver = new MutationObserver(muts => {
+    if (langBusy) return;
+    for (const m of muts) {
+      if (m.type === 'childList') m.addedNodes.forEach(n => translateDom(n));
+      else if (m.type === 'characterData') translateDom(m.target);
+      else if (m.type === 'attributes' && m.target?.getAttribute) {
+        const v = m.target.getAttribute(m.attributeName);
+        if (v && /[\u4e00-\u9fff]/.test(v)) {
+          const t = tr(v);
+          if (t !== v) { langBusy = true; try { m.target.setAttribute(m.attributeName, t); } finally { langBusy = false; } }
+        }
+      }
+    }
+  });
+  langObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label', 'data-tip'] });
+}
+function refreshLang() {
+  if (LANG === 'en') { translateDom(document.body); startLangObserver(); }
+  else if (langObserver) { langObserver.disconnect(); langObserver = null; }
+}
+function toggleLang() {
+  LANG = LANG === 'en' ? 'zh' : 'en';
+  localSet('lang', LANG);
+  document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
+  if (langObserver) { langObserver.disconnect(); langObserver = null; }
+  route();
+  refreshLang();
+}
+
 /* ---------------- 工具 ---------------- */
 async function api(path, method = 'GET', body) {
   const opt = { method, headers: { 'x-dk': '1' }, credentials: 'same-origin' };
@@ -82,6 +352,7 @@ function fmtBytes(b) {
 function fmtDur(s) {
   s = Math.floor(s || 0);
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (LANG === 'en') return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
   return d ? `${d} 天 ${h} 时` : h ? `${h} 时 ${m} 分` : `${m} 分`;
 }
 const pad = n => String(n).padStart(2, '0');
@@ -90,16 +361,23 @@ function fmtTime(t, withDate = true) {
   const d = new Date(t);
   return (withDate ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` : '') + `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-const fmtDate = t => (t ? fmtTime(t).slice(0, 10) : '永久');
+const fmtDate = t => (t ? fmtTime(t).slice(0, 10) : (LANG === 'en' ? 'Never' : '永久'));
+function fmtSlot(t, dur = 30 * 60e3) {
+  const d = new Date(t), e = new Date(t + dur);
+  const day = `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const same = d.toDateString() === e.toDateString();
+  return `${day} ${pad(d.getHours())}:${pad(d.getMinutes())}–${same ? '' : pad(e.getMonth() + 1) + '-' + pad(e.getDate()) + ' '}${pad(e.getHours())}:${pad(e.getMinutes())}`;
+}
 function ago(t) {
-  if (!t) return '从未';
+  if (!t) return LANG === 'en' ? 'Never' : '从未';
   const s = Math.floor((Date.now() - t) / 1000);
+  if (LANG === 'en') return s < 60 ? `${s}s ago` : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`;
   return s < 60 ? `${s} 秒前` : s < 3600 ? `${Math.floor(s / 60)} 分钟前` : s < 86400 ? `${Math.floor(s / 3600)} 小时前` : `${Math.floor(s / 86400)} 天前`;
 }
 function toast(msg, type = 'ok') {
   const el = document.createElement('div');
   el.className = 'toast ' + type;
-  el.textContent = msg;
+  el.textContent = tr(msg);
   $('#toasts').append(el);
   setTimeout(() => el.remove(), type === 'err' ? 4200 : 2400);
 }
@@ -355,19 +633,23 @@ function cleanup() {
   clearTimeout(S.connHide); S.connHide = null;
   if (S.es) { S.es.close(); S.es = null; }
   if (S.visFn) { document.removeEventListener('visibilitychange', S.visFn); S.visFn = null; }
+  if (S.tipCleanup) { try { S.tipCleanup(); } catch {} S.tipCleanup = null; }
   window.onresize = null;
-  $$('.modal-bg, .menu, .ptip, #exp-ov, #cbar').forEach(el => el.remove());
+  document.documentElement.classList.remove('nav-open');
+  document.body.classList.remove('nav-open');
+  $$('.modal-bg, .menu, .ptip, .on-tip, #exp-ov, #cbar').forEach(el => el.remove());
 }
 function layout(page) {
   if (FULL) {
-    app.innerHTML = `<div class="pfull"><div class="pfull-top"><a class="pfull-title" href="/">首页</a>
+    app.innerHTML = `<div class="pfull"><div class="pfull-top"><a class="pfull-title" href="/#/dashboard">首页</a>
         <div class="pfull-set"><button class="btn ghost" id="pset">${icon('set')}设置</button>
-          <div class="pfull-menu hide" id="pmenu"><button data-k="theme">切换深浅主题</button>${S.me ? '<button data-k="logout">退出登录</button>' : ''}</div></div></div>
+          <div class="pfull-menu hide" id="pmenu"><button data-k="theme">切换深浅主题</button><button data-k="lang">${LANG === 'en' ? '中文' : 'English'}</button>${S.me ? '<button data-k="logout">退出登录</button>' : ''}</div></div></div>
       <div id="view"></div></div>`;
     $('#pset').onclick = () => $('#pmenu').classList.toggle('hide');
     $('#pmenu').onclick = async e => {
       const k = e.target.dataset.k;
       if (k === 'theme') toggleTheme();
+      if (k === 'lang') toggleLang();
       if (k === 'logout') { try { await api('/api/auth/logout', 'POST', {}); } catch {} S.me = null; location.reload(); }
     };
     return $('#view');
@@ -383,10 +665,16 @@ function layout(page) {
       <div class="side-foot">${S.me ? `<div class="avatar">${esc(S.me.username[0].toUpperCase())}</div><div class="who"><b>${esc(S.me.username)}</b><span class="muted" style="font-size:12px">${isAdmin ? '管理员' : '用户'}</span></div>
         <button class="btn ghost icon-btn" id="logout" title="退出登录">${icon('out')}</button>` : `<a class="btn pri" style="width:100%" href="#/login">登录</a>`}</div>
     </aside><div class="mask" id="mask"></div>
-    <main class="main"><div class="top"><button class="btn ghost icon-btn burger" id="burger">${icon('menu')}</button><h1>${esc(title)}</h1><span class="desc">${esc(desc)}</span><span class="sp"></span><div id="top-r"></div><button class="btn ghost icon-btn theme-btn" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div><div id="view"></div></main></div>`;
+    <main class="main"><div class="top"><button class="btn ghost icon-btn burger" id="burger">${icon('menu')}</button><h1>${esc(title)}</h1><span class="desc">${esc(desc)}</span><span class="sp"></span><div id="top-r"></div><button class="btn ghost lang-btn" id="lang-btn" title="Language / 语言">${LANG === 'en' ? '中' : 'EN'}</button><button class="btn ghost icon-btn theme-btn" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div><div id="view"></div></main></div>`;
   $('.theme-btn').onclick = toggleTheme;
-  $('#burger').onclick = () => $('#shell').classList.toggle('open');
-  $('#mask').onclick = () => $('#shell').classList.remove('open');
+  $('#lang-btn').onclick = toggleLang;
+  const setNavOpen = open => {
+    $('#shell').classList.toggle('open', open);
+    document.documentElement.classList.toggle('nav-open', open);
+    document.body.classList.toggle('nav-open', open);
+  };
+  $('#burger').onclick = () => setNavOpen(!$('#shell').classList.contains('open'));
+  $('#mask').onclick = () => setNavOpen(false);
   const lo = $('#logout');
   if (lo) lo.onclick = async () => { try { await api('/api/auth/logout', 'POST', {}); } catch {} S.me = null; location.hash = '#/login'; };
   return $('#view');
@@ -406,7 +694,8 @@ async function route() {
   if (TITLES[key] && ADMIN_PAGES.has(key) && S.me?.role !== 'admin') return (location.hash = '#/probe');
   S.page = key;
   document.body.dataset.page = key;
-  document.title = `${TITLES[key][0]} · ${S.info.siteName}`;
+  const pageTitle = TITLES[key][0];
+  document.title = `${LANG === 'en' ? (EN[pageTitle] || pageTitle) : pageTitle} · ${S.info.siteName}`;
   const view = layout(key);
   try { await PAGES[key](view); }
   catch (e) { view.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
@@ -415,18 +704,41 @@ window.addEventListener('hashchange', route);
 
 /* ---------------- 登录 ---------------- */
 function renderLogin() {
-  document.title = `登录 · ${S.info.siteName}`;
-  // 登录页与原版一致：顶部一条栏（站点名 + 主题切换），下面一张卡片（标题、用户名、密码、登录按钮）
-  app.innerHTML = `<div class="lg"><div class="lg-top"><b class="lg-brand"><img src="/logo.png" alt=""><span>${esc(S.info.siteName)}</span></b><button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button></div>
-    <div class="lg-card"><h2>登录</h2>
-      <form id="lf" autocomplete="on">
-        <div id="step1">${field('用户名', inp('username', '', 'autocomplete="username" required maxlength="64"'))}
-        ${field('密码', inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
-        <div id="step2" class="hide">${field('两步验证码', inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), '请打开身份验证器 App 查看')}</div>
-        <button class="btn pri lg-btn" type="submit">登录</button>
-        ${S.info.publicProbe ? '<a class="btn ghost lg-btn" href="/probe.html">查看公开探针</a>' : ''}
-      </form></div></div>`;
+  document.title = `${LANG === 'en' ? 'Sign in' : '登录'} · ${S.info.siteName}`;
+  app.innerHTML = `<div class="lg">
+    <div class="lg-bg" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="lg-top">
+      <b class="lg-brand"><img src="/logo.png" alt=""><span>${esc(S.info.siteName)}</span></b>
+      <div class="lg-top-r">
+        <button class="btn ghost lang-btn lg-lang" title="Language / 语言">${LANG === 'en' ? '中' : 'EN'}</button>
+        <button class="btn ghost icon-btn lg-theme" title="切换浅色 / 深色">${icon(document.documentElement.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
+      </div>
+    </div>
+    <div class="lg-main">
+      <section class="lg-hero">
+        <div class="lg-kicker"><i></i>DANKE RELAY · CONTROL PANEL</div>
+        <h1>${tr('更快的中转，')}<br><em>${tr('看得见')}</em>${tr('的带宽。')}</h1>
+        <p>${tr('端到端加密隧道、实时节点探针与 24 小时在线监控。每一次转发都清晰可见。')}</p>
+        <div class="lg-feats">
+          <div><span>01</span><b>0-RTT</b><small>${tr('预连接隧道')}</small></div>
+          <div><span>02</span><b>AEAD</b><small>${tr('端到端加密')}</small></div>
+          <div><span>03</span><b>24H</b><small>${tr('在线监控')}</small></div>
+        </div>
+      </section>
+      <div class="lg-card">
+        <div class="lg-card-h"><span class="lg-kicker">SIGN IN</span><h2>${tr('登录控制台')}</h2><p>${tr('欢迎回来，请输入账号信息')}</p></div>
+        <form id="lf" autocomplete="on">
+          <div id="step1">${field(tr('用户名'), inp('username', '', 'autocomplete="username" required maxlength="64"'))}
+          ${field(tr('密码'), inp('password', '', 'type="password" autocomplete="current-password" required maxlength="128"'))}</div>
+          <div id="step2" class="hide">${field(tr('两步验证码'), inp('totp', '', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字"'), tr('请打开身份验证器 App 查看'))}</div>
+          <button class="btn pri lg-btn" type="submit">${tr('登录')}</button>
+          ${S.info.publicProbe ? `<a class="btn ghost lg-btn" href="/probe.html">${tr('查看公开探针')}</a>` : ''}
+        </form>
+      </div>
+    </div>
+  </div>`;
   $('.lg-theme').onclick = toggleTheme;
+  $('.lg-lang').onclick = toggleLang;
 
   const f = $('#lf');
   f.onsubmit = async e => {
@@ -516,7 +828,14 @@ const ST_ICON = {
   bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6m0-6-6 6"/></svg>',
 };
 const nodeState = n => (!n.online ? 'bad' : n.drops ? 'warn' : 'ok');
-const stateText = n => (!n.online ? `离线 ${n.offSince ? '· ' + ago(n.offSince).replace('前', '') : ''}` : n.drops ? `在线 · 近 1 小时掉线 ${n.drops} 次` : '在线');
+const stateText = n => {
+  if (!n.online) {
+    const tail = n.offSince ? ' · ' + ago(n.offSince).replace('前', '').replace(' ago', '') : '';
+    return LANG === 'en' ? `Offline${tail}` : `离线${tail}`;
+  }
+  if (n.drops) return LANG === 'en' ? `Online · ${n.drops} drops in the last hour` : `在线 · 近 1 小时掉线 ${n.drops} 次`;
+  return LANG === 'en' ? 'Online' : '在线';
+};
 const rateLine = (b, dir) => `${rateParts(b).join('')}<i class="${dir}">${dir === 'u' ? '↑' : '↓'}</i>`;
 
 /* ================= 探针（按 nyanpass 节点状态页 1:1 布局） ================= */
@@ -614,7 +933,9 @@ PAGES.probe = async view => {
   const showIp = n => admin && n.showIp !== false;
   const ipTip = n => {
     const lines = showIp(n) ? [n.ip4 || n.ip, n.ip6].filter(Boolean) : [];
-    lines.push(`IP 更换次数：${n.ipChanges || 0} 次${n.ipChangedAt ? '（最近 ' + ago(n.ipChangedAt) + '）' : ''}`);
+    lines.push(LANG === 'en'
+      ? `IP changes: ${n.ipChanges || 0}${n.ipChangedAt ? ' (last ' + ago(n.ipChangedAt) + ')' : ''}`
+      : `IP 更换次数：${n.ipChanges || 0} 次${n.ipChangedAt ? '（最近 ' + ago(n.ipChangedAt) + '）' : ''}`);
     return lines.join('\n');
   };
   // 进度条只建一次，之后每帧只改宽度和数字，不重建 DOM，避免卡顿
@@ -643,16 +964,25 @@ PAGES.probe = async view => {
     const el = $(`#tb tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
     setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
-    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : '<span class="ny-off">离线</span>');
+    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">${LANG === 'en' ? 'Offline' : '离线'}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.dataset.tip = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
-    tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 转发会话：${n.udp ?? 0}`);
-    tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
-    tip('traffic', `累计上传：${nyBytes(n.txTotal)}\n累计下载：${nyBytes(n.rxTotal)}`);
-    tip('cpu', `CPU：${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核`);
-    tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
-    tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
+    if (LANG === 'en') {
+      tip('rate', `TCP connections: ${n.tcp ?? 0}\nUDP relay sessions: ${n.udp ?? 0}`);
+      tip('uptime', `Boot time: ${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\nLast seen: ${fmtT(n.lastSeen)}\nLast sync: ${fmtT(n.lastSeen)}`);
+      tip('traffic', `Total upload: ${nyBytes(n.txTotal)}\nTotal download: ${nyBytes(n.rxTotal)}`);
+      tip('cpu', `CPU: ${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} cores`);
+      tip('mem', `Memory: ${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
+      tip('disk', `Storage: ${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
+    } else {
+      tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 转发会话：${n.udp ?? 0}`);
+      tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
+      tip('traffic', `累计上传：${nyBytes(n.txTotal)}\n累计下载：${nyBytes(n.rxTotal)}`);
+      tip('cpu', `CPU：${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核`);
+      tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
+      tip('disk', `存储：${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
+    }
     const ipCell = el.querySelector('.ny-ip');
     if (ipCell) ipCell.dataset.tip = ipTip(n);
     for (const k of ['cpu', 'mem', 'disk']) {
@@ -675,8 +1005,10 @@ PAGES.probe = async view => {
   let sig = '';
   function render(force) {
     const list = visible(), on = list.filter(n => n.online).length;
-    const gname = S.probeGroup === 'all' ? '所有分组' : (groups.find(([id]) => id === S.probeGroup)?.[1] || '');
-    $('#sum').innerHTML = `${esc(gname)}: 共 ${list.length} 个服务器，${on} 个服务器在线${list.length - on ? `，<span class="ny-off">${list.length - on} 个服务器离线</span>` : ''}`;
+    const gname = S.probeGroup === 'all' ? (LANG === 'en' ? 'All groups' : '所有分组') : (groups.find(([id]) => id === S.probeGroup)?.[1] || '');
+    $('#sum').innerHTML = LANG === 'en'
+      ? `${esc(gname)}: ${list.length} nodes, ${on} online${list.length - on ? `, <span class="ny-off">${list.length - on} offline</span>` : ''}`
+      : `${esc(gname)}: 共 ${list.length} 个服务器，${on} 个服务器在线${list.length - on ? `，<span class="ny-off">${list.length - on} 个服务器离线</span>` : ''}`;
     const gs = S.probeGroup === 'all' ? groups : groups.filter(([id]) => id === S.probeGroup);
     $('#gchips').innerHTML = gs.map(([id, name]) => {
       const ns = snap.nodes.filter(n => n.groupId === id && n.online);
@@ -893,17 +1225,62 @@ PAGES.dashboard = async view => {
   const d = await api('/api/dashboard');
   const me = d.me, admin = me.role === 'admin';
   const quota = me.quotaGB > 0 ? Math.min(100, (me.usedBytes / (me.quotaGB * 1073741824)) * 100) : 0;
-  const siteHtml = s => [['用户', s.users], ['规则', s.rules], ['设备组', s.groups], ['在线节点', `${s.online} / ${s.nodes}`]].map(([k, v]) => `<div class="hs"><span>${k}</span><b>${v}</b></div>`).join('');
-  const topHtml = list => list.length ? list.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : '<div class="muted">暂无</div>';
-  const onlineHtml = list => list.length ? list.map(n => {
-    const known = (n.buckets || []).filter(v => v >= 0);
+  const topHtml = list => list?.length ? list.map((u, i) => `<div class="list-row"><span class="pill">${i + 1}</span><b style="flex:1">${esc(u.username)}</b><span class="num">${fmtBytes(u.bytes)}</span></div>`).join('') : `<div class="muted">${tr('暂无')}</div>`;
+  const onlineRows = { list: d.nodeOnline || [] };
+  const onlineHtml = list => list.length ? list.map((n, r) => {
+    const buckets = n.buckets || [];
+    const known = buckets.filter(v => v >= 0);
     const pct = known.length ? Math.round((known.reduce((a, b) => a + b, 0) / known.length) * 100) : null;
-    return `<div class="on-row">
-      <div class="on-name"${admin ? ` title="${esc(n.name)}${n.region ? ' · ' + esc(n.region) : ''}"` : ''}><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-grp">${esc(n.group || '')}</span></div>
-      <div class="on-bar">${(n.buckets || []).map(v => `<i class="${v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad'}" title="${v < 0 ? '无数据' : Math.round(v * 100) + '% 在线'}"></i>`).join('')}</div>
+    const slotMs = n.slotMs || 30 * 60e3;
+    const rowStart = n.start || Math.ceil(Date.now() / slotMs) * slotMs - 48 * slotMs;
+    const title = n.region || n.group || n.name || '';
+    const sub = n.group && n.region && n.group !== n.region ? n.group : '';
+    return `<div class="on-row" data-r="${r}">
+      <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
+      <div class="on-bar">${buckets.map((v, i) => {
+        const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
+        const h = cls === 'warn' ? Math.max(18, Math.round(v * 100)) : 100;
+        return `<i class="${cls}" style="height:${h}%" data-i="${i}" aria-label="${esc(fmtSlot(rowStart + i * slotMs, slotMs))}"></i>`;
+      }).join('')}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
     </div>`;
-  }).join('') : '<div class="muted">暂无节点</div>';
+  }).join('') : `<div class="muted">${tr('暂无节点')}</div>`;
+  const onlineTipHtml = (row, i) => {
+    const slotMs = row.slotMs || 30 * 60e3;
+    const rowStart = row.start || Math.ceil(Date.now() / slotMs) * slotMs - 48 * slotMs;
+    const from = rowStart + i * slotMs;
+    const v = (row.buckets || [])[i];
+    const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
+    const label = v < 0 ? tr('无数据') : v >= 0.99 ? tr('在线') : v > 0 ? tr('部分在线') : tr('掉线');
+    const pct = v < 0 ? '—' : Math.round(v * 100) + '%';
+    const nodes = row.nodes || [];
+    const onlineN = nodes.filter(x => x.online).length;
+    const nameOf = x => admin ? x.name : (x.region || tr('节点'));
+    const nodeLines = nodes.slice(0, 6).map(x => {
+      const st = x.online ? tr('在线') : (x.lastSeen ? tr('离线') + ' · ' + ago(x.lastSeen) : tr('离线'));
+      return `<div class="on-tip-node"><span class="dot ${x.online ? 'ok' : 'bad'}"></span><span class="on-tip-nm">${esc(nameOf(x))}</span><span class="on-tip-st ${x.online ? 'ok' : 'bad'}">${esc(st)}</span></div>`;
+    }).join('');
+    return `<div class="on-tip-h">${flagHtml(row.regionCode)}<b>${esc(row.region || row.name || row.group || '')}</b>${row.group ? `<span>${esc(row.group)}</span>` : ''}</div>
+      <div class="on-tip-time">${fmtSlot(from, slotMs)}</div>
+      <div class="on-tip-state ${cls}"><i></i><span>${label}</span><b>${pct}</b></div>
+      <div class="on-tip-sep"></div>
+      <div class="on-tip-meta"><span>${tr('节点')} ${nodes.length} · ${tr('在线')} ${onlineN}</span><span class="${row.online ? 'ok' : 'bad'}">${row.online ? tr('当前在线') : tr('当前离线')}</span></div>
+      ${nodeLines ? `<div class="on-tip-nodes">${nodeLines}${nodes.length > 6 ? `<div class="on-tip-more">+${nodes.length - 6}</div>` : ''}</div>` : ''}`;
+  };
+  const peakHtml = list => {
+    const rows = [...(list || [])].sort((a, b) => (b.peak?.speedBps || 0) - (a.peak?.speedBps || 0)).slice(0, 8);
+    if (!rows.length) return `<div class="muted peak-empty">${tr('暂无节点')}</div>`;
+    return rows.map(p => {
+      const name = admin ? p.name : (p.region || p.group || p.name);
+      if (!p.peak) return `<div class="peak-row"><div class="peak-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b></div><div class="peak-meta muted">${tr('暂无流量数据')}</div></div>`;
+      const a = new Date(p.peak.start), b = new Date(p.peak.end);
+      const time = `${pad(a.getHours())}:${pad(a.getMinutes())}–${pad(b.getHours())}:${pad(b.getMinutes())}`;
+      return `<div class="peak-row">
+        <div class="peak-top"><span class="dot ${p.online ? 'ok' : 'bad'}"></span>${flagHtml(p.regionCode)}<b>${esc(name)}</b><span class="peak-time">${time}</span></div>
+        <div class="peak-meta"><span class="peak-speed">${fmtRate(p.peak.speedBps)}</span><span class="muted">↑ ${fmtRate(p.peak.up)} · ↓ ${fmtRate(p.peak.down)}</span><span class="muted">${fmtDur(p.peak.durationMs / 1000)}</span></div>
+      </div>`;
+    }).join('');
+  };
   const stats = admin ? (d.nodeStats || {}) : {};
   view.innerHTML = `<div class="dash">
     <div class="dash-stats ${admin ? 'six' : 'three'}">
@@ -915,23 +1292,67 @@ PAGES.dashboard = async view => {
       <div class="dstat"><div class="dstat-top"><span>平均补机时长</span><span class="dstat-ic">${icon('dash')}</span></div><b id="t-subavg">${stats.avgSubMs ? fmtDur(stats.avgSubMs / 1000) : '—'}</b><div class="dstat-sub">从离线到补机上线</div></div>` : ''}
     </div>
     ${d.nodeOnline ? `<div class="card dash-card" style="margin-top:16px">
-      <div class="dash-h"><h3>节点 24 小时在线情况</h3><span class="muted">每格 30 分钟 · 绿色为在线</span></div>
+      <div class="dash-h"><h3>${tr('节点 24 小时在线情况')}</h3><span class="muted">${tr('每格 30 分钟 · 绿色为在线 · 红色为掉线')}</span></div>
       <div class="on-list" id="t-online">${onlineHtml(d.nodeOnline)}</div>
     </div>` : ''}
     <div class="dash-grid" style="margin-top:16px">
-      <div class="card dash-card"><div class="dash-h"><h3>近 30 天流量</h3><span class="muted">${admin ? '全站每日流量' : '账户每日流量'}</span></div><div class="big-chart" id="bars" style="height:260px"><canvas></canvas></div></div>
-      ${admin ? `<div class="card dash-card"><div class="dash-h"><h3>站点概况</h3></div>
-        <div class="grid g2" style="gap:10px" id="t-site">${siteHtml(d.site)}</div>
-        <h3 style="margin-top:18px">今日流量排行</h3><div id="t-top">${topHtml(d.topUsers)}</div></div>` : ''}
+      <div class="card dash-card"><div class="dash-h"><h3>${tr('近 30 天流量')}</h3><span class="muted">${admin ? tr('全站每日流量') : tr('账户每日流量')}</span></div><div class="big-chart" id="bars" style="height:260px"><canvas></canvas></div></div>
+      ${d.nodePeaks ? `<div class="card dash-card"><div class="dash-h"><h3>${tr('节点日常高峰期')}</h3><span class="muted">${tr('近 24 小时')}</span></div>
+        <div class="peak-list" id="t-peaks">${peakHtml(d.nodePeaks)}</div>
+        ${admin ? `<h3 style="margin-top:18px">${tr('今日流量排行')}</h3><div id="t-top">${topHtml(d.topUsers)}</div>` : ''}</div>` : ''}
     </div>
   </div>`;
+
+  // 24 小时在线情况：渐变浮窗（当前节点信息 + 时间段状态）
+  const onlineTip = document.createElement('div'); onlineTip.className = 'on-tip'; document.body.append(onlineTip);
+  let onlineHover = null, onlineX = 0, onlineY = 0;
+  const placeOnlineTip = (x, y) => {
+    onlineTip.style.left = '0px'; onlineTip.style.top = '0px';
+    const r = onlineTip.getBoundingClientRect();
+    let left = x + 14, top = y - r.height - 14;
+    if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+    if (left < 8) left = 8;
+    if (top < 8) top = y + 14;
+    if (top + r.height > innerHeight - 8) top = innerHeight - r.height - 8;
+    onlineTip.style.left = left + 'px'; onlineTip.style.top = top + 'px';
+  };
+  const showOnlineTip = (cell, x, y) => {
+    const rowEl = cell.closest('.on-row'); if (!rowEl) return;
+    const r = +rowEl.dataset.r, i = +cell.dataset.i;
+    const row = onlineRows.list[r]; if (!row) return;
+    onlineTip.innerHTML = onlineTipHtml(row, i);
+    onlineTip.classList.add('show');
+    onlineHover = { r, i }; onlineX = x; onlineY = y;
+    placeOnlineTip(x, y);
+  };
+  const hideOnlineTip = () => { onlineTip.classList.remove('show'); onlineHover = null; };
+  const onOnlineMove = e => {
+    const cell = e.target.closest?.('.on-bar i');
+    if (!cell) { hideOnlineTip(); return; }
+    showOnlineTip(cell, e.clientX, e.clientY);
+  };
+  const onlineBox = $('#t-online');
+  if (onlineBox) {
+    onlineBox.addEventListener('pointermove', onOnlineMove);
+    onlineBox.addEventListener('pointerleave', hideOnlineTip);
+    onlineBox.addEventListener('pointerdown', e => {
+      const cell = e.target.closest?.('.on-bar i');
+      if (cell) { e.preventDefault(); showOnlineTip(cell, e.clientX, e.clientY); }
+    });
+  }
+  const onScrollHide = () => hideOnlineTip();
+  window.addEventListener('scroll', onScrollHide, true);
+  S.tipCleanup = () => { window.removeEventListener('scroll', onScrollHide, true); onlineTip.remove(); };
+
   let lastSeries = d.series, lastKey = JSON.stringify(d.series);
   const drawBars = s => {
     const cv = $('#bars canvas');
     if (!cv) return;
+    const wrap = cv.parentElement;
     const { ctx, w, h } = setupCanvas(cv);
     const max = niceMax(Math.max(...s.map(x => x.bytes), 1) * 1.1);
     const L = 70, B = 24, T = 8, cw = w - L - 6, ch = h - B - T, bw = cw / s.length;
+    wrap._barGeo = { n: s.length, L, T, ch, cw, bw };
     const gridC = C('grid'), axisC = C('axis'), pri = C('pri');
     ctx.font = '11.5px Cambria, Georgia, serif'; ctx.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) {
@@ -939,17 +1360,41 @@ PAGES.dashboard = async view => {
       ctx.strokeStyle = gridC; ctx.beginPath(); ctx.moveTo(L, y + .5); ctx.lineTo(w, y + .5); ctx.stroke();
       if (i < 4) { ctx.fillStyle = axisC; ctx.textAlign = 'right'; ctx.fillText(fmtBytes(max * (1 - i / 4)), L - 10, y); }
     }
+    let lastLabelX = -1e9;
     s.forEach((x, i) => {
       const bh = (x.bytes / max) * ch, bx = L + i * bw + bw * 0.22, ww = bw * 0.56, by = T + ch - bh;
-      ctx.fillStyle = i === s.length - 1 ? pri : pri + '66';
+      const hovered = wrap._barHover === i;
+      ctx.fillStyle = hovered ? pri : i === s.length - 1 ? pri : pri + '66';
       ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, ww, Math.max(bh, 1), [4, 4, 0, 0]) : ctx.rect(bx, by, ww, bh); ctx.fill();
       ctx.fillStyle = axisC; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      if (bw > 24 || i % 5 === 0 || i === s.length - 1) ctx.fillText(x.day, bx + ww / 2, T + ch + 8);
+      const cx = bx + ww / 2;
+      const show = bw > 24 || i % 5 === 0 || (i === s.length - 1 && cx - lastLabelX > 46);
+      if (show) { ctx.fillText(x.day, cx, T + ch + 8); lastLabelX = cx; }
       ctx.textBaseline = 'middle';
     });
   };
   drawBars(d.series);
   window.onresize = () => drawBars(lastSeries);
+  // 近 30 天流量浮窗
+  const barsWrap = $('#bars'), barsCv = $('canvas', barsWrap);
+  const barsTip = document.createElement('div'); barsTip.className = 'tip'; barsWrap.append(barsTip);
+  let barHover = null;
+  const onBarsMove = e => {
+    const g = barsWrap._barGeo; if (!g) return;
+    const r = barsCv.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    const i = Math.max(0, Math.min(g.n - 1, Math.floor((x - g.L) / g.bw)));
+    if (i !== barHover) { barHover = i; barsWrap._barHover = i; drawBars(lastSeries); }
+    const item = lastSeries[i]; if (!item) return;
+    const total = lastSeries.reduce((a, b) => a + b.bytes, 0);
+    barsTip.innerHTML = `<div class="muted">${esc(item.day)}</div><div class="bar-tip-v">${fmtBytes(item.bytes)}</div><div class="muted">${total ? ((item.bytes / total) * 100).toFixed(1) + '%' : '0%'} · ${tr('近 30 天占比')}</div>`;
+    barsTip.classList.add('show');
+    const tw = barsTip.offsetWidth;
+    barsTip.style.left = Math.max(4, Math.min(barsWrap.clientWidth - tw - 4, x - tw / 2)) + 'px';
+    barsTip.style.top = '4px';
+  };
+  barsCv.addEventListener('mousemove', onBarsMove);
+  barsCv.addEventListener('mouseleave', () => { barHover = null; barsWrap._barHover = null; barsTip.classList.remove('show'); drawBars(lastSeries); });
 
   // 实时刷新：每 3 秒拉一次仪表盘数据，只更新数字和图表，不重建页面
   const refresh = async () => {
@@ -967,9 +1412,16 @@ PAGES.dashboard = async view => {
       if ($('#t-subcnt')) $('#t-subcnt').textContent = s.subCount || 0;
       if ($('#t-subavg')) $('#t-subavg').textContent = s.avgSubMs ? fmtDur(s.avgSubMs / 1000) : '—';
     }
-    if (x.site) $('#t-site').innerHTML = siteHtml(x.site);
-    if (x.topUsers) $('#t-top').innerHTML = topHtml(x.topUsers);
-    if (x.nodeOnline && $('#t-online')) $('#t-online').innerHTML = onlineHtml(x.nodeOnline);
+    if (x.topUsers && $('#t-top')) $('#t-top').innerHTML = topHtml(x.topUsers);
+    if (x.nodePeaks && $('#t-peaks')) $('#t-peaks').innerHTML = peakHtml(x.nodePeaks);
+    if (x.nodeOnline && $('#t-online')) {
+      onlineRows.list = x.nodeOnline;
+      $('#t-online').innerHTML = onlineHtml(x.nodeOnline);
+      if (onlineHover && onlineTip.classList.contains('show')) {
+        const cell = document.elementFromPoint(onlineX, onlineY)?.closest?.('.on-bar i');
+        if (cell) showOnlineTip(cell, onlineX, onlineY); else hideOnlineTip();
+      }
+    }
     const key = JSON.stringify(x.series);
     if (key !== lastKey) { lastKey = key; lastSeries = x.series; drawBars(x.series); }
   };
@@ -1099,14 +1551,49 @@ PAGES.rules = async view => {
     $('[name=entryGroupId]', m.el).onchange = e => { $('#prange', m.el).textContent = '可用范围 ' + range(entries.find(g => g.id === e.target.value)); };
   };
   const diagRule = async r => {
-    const m = modal({ title: `连通性诊断 · ${r.name}`, wide: true, body: '<div class="muted">加载中…</div>' });
-    try {
-      const d = await api(`/api/rules/${r.id}/diag`);
-      const lat = it => it.ms == null ? `<span class="lat bad-c">${esc(it.err || '失败')}</span>` : `<span class="lat ${it.ms < 80 ? 'ok-c' : it.ms < 200 ? 'warn-c' : 'bad-c'}">${it.ms} ms</span>`;
-      m.body.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${(() => { const s = d.rule.status; return `<span class="pill ${s.code === 'ok' ? 'ok' : s.code === 'pending' ? 'pri' : 'bad'}">${esc(s.text)}</span>`; })()}<span class="pill">入口 ${esc(d.rule.entryName)}:${esc(d.rule.listenPort)}</span>${d.rule.exitName ? `<span class="pill vio">出口 ${esc(d.rule.exitName)}</span>` : ''}</div>` +
-        (d.nodes.length ? d.nodes.map(n => `<div class="diag-node"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="dot ${n.online ? 'ok' : 'bad'}"></span><b>${esc(n.node)}</b><span class="pill">${esc(n.role)} · ${esc(n.group)}</span><span class="muted" style="margin-left:auto;font-size:12px">${n.at ? '测试于 ' + ago(n.at) : '等待首次测试'}</span></div>
-          ${n.items.length ? n.items.map(it => `<div class="diag-item"><span class="pill">${esc(it.kind)}</span><span class="mono">${esc(it.addr)}</span>${lat(it)}</div>`).join('') : `<div class="muted" style="font-size:13px">${n.online ? '节点每 60 秒测试一次，请稍候' : '节点离线'}</div>`}</div>`).join('') : '<div class="empty">入口 / 出口设备组中还没有节点</div>');
-    } catch (e) { m.body.innerHTML = `<div class="bad-c">${esc(e.message)}</div>`; }
+    const started = Date.now();
+    let closed = false, timer = null;
+    const m = modal({
+      title: tr('连通性诊断'), wide: true, foot: false,
+      body: `<div class="diag"><div class="diag-loading"><i></i>${tr('正在重新测试…')}</div></div>`,
+    });
+    $('.modal', m.el)?.classList.add('diag-modal');
+    const body = $('.diag', m.el);
+    const render = d => {
+      const st = d.rule.status || {};
+      const onlineNodes = d.nodes.filter(n => n.online);
+      const waiting = onlineNodes.some(n => !n.at || n.at < started);
+      const pills = `<div class="diag-meta">
+        <span class="pill ${st.code === 'ok' ? 'ok' : st.code === 'pending' ? 'pri' : 'bad'}"><span class="dot ${st.code === 'ok' ? 'ok' : st.code === 'pending' ? 'warn' : 'bad'}"></span>${esc(st.text)}</span>
+        <span class="pill">${tr('入口')} ${esc(d.rule.entryName)}:${esc(d.rule.listenPort)}</span>
+        ${d.rule.exitName ? `<span class="pill vio">${tr('出口')} ${esc(d.rule.exitName)}</span>` : ''}
+      </div>`;
+      const cards = d.nodes.length ? d.nodes.map(n => {
+        const lat = it => it.ms == null
+          ? `<span class="diag-ms bad">${esc(it.err || tr('失败'))}</span>`
+          : `<span class="diag-ms ${it.ms < 80 ? 'ok' : it.ms < 200 ? 'warn' : 'bad'}">${it.ms} ms</span>`;
+        const items = n.items.length
+          ? n.items.map(it => `<div class="diag-row"><span class="diag-kind">${esc(it.kind)}</span><span class="diag-addr mono">${esc(it.addr)}</span>${lat(it)}</div>`).join('')
+          : `<div class="diag-none">${n.online ? tr('节点每 60 秒测试一次，请稍候') : tr('节点离线')}</div>`;
+        return `<div class="diag-card"><div class="diag-card-h"><span class="dot ${n.online ? 'ok' : 'bad'}"></span><b>${esc(n.node)}</b><span class="pill">${esc(n.role)} · ${esc(n.group)}</span><span class="diag-at">${n.at ? ago(n.at) : tr('等待首次测试')}</span></div>${items}</div>`;
+      }).join('') : `<div class="diag-empty">${tr('入口 / 出口设备组中还没有节点')}</div>`;
+      body.innerHTML = `<div class="diag-head"><div><span class="diag-kicker">DIAGNOSTICS</span><h3>${esc(r.name)}</h3></div><span class="diag-live ${waiting ? 'busy' : ''}"><i></i>${waiting ? tr('正在重新测试…') : tr('实时结果')}</span></div>${pills}${cards}`;
+      return waiting;
+    };
+    const tick = async refresh => {
+      if (closed) return;
+      let d;
+      try { d = await api(`/api/rules/${r.id}/diag${refresh ? '?refresh=1' : ''}`); }
+      catch (e) { if (!closed) body.innerHTML = `<div class="diag-err">${esc(e.message)}</div>`; return; }
+      if (closed) return;
+      const waiting = render(d);
+      if (waiting && Date.now() - started < 12000) {
+        clearTimeout(timer);
+        timer = setTimeout(() => tick(false), 1300);
+      }
+    };
+    m.onClose = () => { closed = true; clearTimeout(timer); };
+    tick(true);
   };
   $('#add').onclick = () => entries.length ? editRule(null) : toast(admin ? '请先在「设备组」中创建入口组' : '暂无可用入口，请联系管理员', 'err');
   await load();
@@ -1436,6 +1923,7 @@ async function loadMe() {
 (async () => {
   try { S.info = await api('/api/public/info'); } catch {}
   await loadMe();
+  if (LANG === 'en') startLangObserver();
   route();
 })();
 })();

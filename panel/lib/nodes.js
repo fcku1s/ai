@@ -19,6 +19,7 @@ const MIN_POINTS = 1440;   // 1 分钟一个点，24 小时
 
 let rev = Date.now();      // 配置版本，任何影响下发的修改都会递增
 const live = new Map();    // nodeId -> { m, lastSeen, ruleStatus, diag, hist, mins, minAcc }
+const forceDiag = new Set(); // 管理员点击「诊断」后，通知对应节点立即重新测试一次
 const totalHist = [];      // 全站实时带宽
 const sseClients = new Set();
 const snapCache = new Map(); // 每次 tick 内，按视角缓存的快照 JSON
@@ -234,8 +235,10 @@ async function agentSync(req, res) {
   const out = { rev, interval: 1500, agentSha256: db.settings.autoUpdateAgents ? agentHash : '' }; // 同步间隔（毫秒）
   if (String(b.rev) !== String(rev)) out.cfg = buildConfig(group);
   if (node.uninstall) out.uninstall = true; // 管理员下发的卸载指令，节点收到后自行卸载
+  if (forceDiag.delete(nodeId)) out.diagNow = true; // 立即执行一次连通性诊断
   return out;
 }
+function requestDiag(nodeId) { forceDiag.add(nodeId); }
 function sanitizeMap(o, maxLen) {
   const r = {};
   for (const [k, v] of Object.entries(o).slice(0, 5000)) if (/^\d{1,10}$/.test(k)) r[k] = String(v).slice(0, maxLen);
@@ -450,7 +453,7 @@ function start() {
 }
 
 module.exports = {
-  agentSync, agentAuth, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag,
+  agentSync, agentAuth, buildConfig, bumpRev, agentSha, userState, ruleActive, ruleStatus, ruleDiag, requestDiag,
   probeSnapshot, nodeMinutes, isOnline, openStream, start, live, AGENT_FILE,
   get rev() { return rev; },
 };

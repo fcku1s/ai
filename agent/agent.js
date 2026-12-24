@@ -883,6 +883,7 @@ async function sync() {
   // 同步间隔由面板决定（毫秒），默认 1.5 秒，保证上传下载数字 1.5 秒更新一次
   if (Number(res.interval) >= 1000 && Number(res.interval) <= 10000) syncMs = Number(res.interval);
   if (res.uninstall) selfUninstall();
+  if (res.diagNow) runDiag().catch(() => {}); // 面板要求立即诊断
   if (AUTO_UPDATE && res.agentSha256 && res.agentSha256 !== SELF_HASH) selfUpdate(res.agentSha256);
 }
 async function loop() {

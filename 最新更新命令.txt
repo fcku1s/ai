@@ -1,10 +1,19 @@
-面板更新：客户端探针列宽均匀排版（已推送到 GitHub main，提交 5787c7a）
+面板更新：总览在线图/高峰期/诊断/登录页/手机导航/中英文切换
 ==================================================
-说明：只改了 panel/web/app.css、panel/web/app.js，需要重启面板服务，节点端不需要重装。
+说明：改了 panel/web/app.js、panel/web/app.css、panel/lib/api.js、panel/lib/nodes.js、agent/agent.js。
+需要重启面板服务；节点端会在自动更新开启时自动拉取新 agent.js（用于诊断立即刷新），不需要重新对接。
 下面整段复制到服务器 root 一次执行：
 
-cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
+cd /root/DanKe-panel-src && git pull && cp -rf panel/. /opt/danke-panel/panel/ && cp -rf agent/. /opt/danke-panel/agent/ && systemctl restart danke-panel && systemctl is-active danke-panel && curl -sS -o /dev/null -w "%{http_code}\n" https://zf.iyifan.cc.cd/app.css
 
 最后两行应输出 active 和 200。
-改动：客户端探针去掉「节点」列后，重新设置了表格列宽，v4 地区、v6 地区、速率三列等宽，CPU / RAM / 存储和操作列也重新对齐，排版均匀。
+改动：
+1. 总览「节点 24 小时在线情况」：掉线显示红色；同一地区补机成功后旧/新节点合并为 1 行，不再多出新加坡节点；在线格改为长竖条；鼠标移上去显示渐变浮窗（节点信息、时间段、在线率、当前状态）。
+2. 近 30 天流量柱状图增加悬停浮窗，显示日期、流量、近 30 天占比。
+3. 去掉站点概况，换成「节点日常高峰期」：显示高峰时段、最高网速、上下行、持续时长。
+4. 规则诊断窗口改为简洁高端样式；点击诊断立即通知入口/出口节点重新测试，并自动轮询刷新结果。
+5. 登录页改为 Buzz 风格：电脑端大字号双栏 + 暖金点缀，手机端保持紧凑卡片。
+6. 手机端导航改为固定抽屉，底部账号区固定可见，菜单可滚动。
+7. 探针页左上角「首页」点击返回总览（/#/dashboard）。
+8. 默认中文，右上角 / 登录页 / 探针设置里可切换 English。
 然后浏览器 Ctrl+F5 强刷。
