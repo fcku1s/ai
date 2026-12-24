@@ -170,6 +170,7 @@ const ev = async (b, expr) => {
       barFlex: getComputedStyle(document.querySelector('.on-bar')).flexDirection,
       firstBucket: document.querySelector('.on-bar i')?.dataset.i,
       lastBucket: [...document.querySelectorAll('.on-bar i')].pop()?.dataset.i,
+      pctBeforeBar: (() => { const p = document.querySelector('.on-pct')?.getBoundingClientRect(), b = document.querySelector('.on-bar')?.getBoundingClientRect(); return p && b ? p.right <= b.left + 1 : false; })(),
       barW: Math.round((document.querySelector('.on-bar i')?.getBoundingClientRect().width || 0) * 10) / 10,
       peaks: document.querySelectorAll('.peak-row').length,
       hasStatus: text.includes('状态'), hasPeak: text.includes('峰值时段'), hasAvg: text.includes('24 小时平均速度'),
@@ -266,16 +267,33 @@ const ev = async (b, expr) => {
   await sleep(600);
   await detail('24 小时', '45-节点详情-24小时.png');
   await ev(b, `document.querySelector('.modal-h [data-x]')?.click()`);
-  // 系统设置：探针排序方式
+  // 系统设置：不再有自动排序，改为提示到设备组 / 节点页面手动调整
+  await ev(b, `localStorage.setItem('dk_lang', 'zh')`);
   await shot(b, '46-系统设置-探针排序.png', { url: BASE + '/?theme=light#/settings', wait: 2200, full: false });
-  const settingsCheck = await ev(b, `(() => { const g = document.querySelector('[name=probeGroupSort]'); const n = document.querySelector('[name=probeNodeSort]'); return { group: { exists: !!g, value: g?.value, options: g ? [...g.options].map(o => o.textContent) : [] }, node: { exists: !!n, value: n?.value, options: n ? [...n.options].map(o => o.textContent) : [] } }; })()`);
-  console.log('设置排序检查：', JSON.stringify(settingsCheck));
-  await ev(b, `(() => { document.querySelector('[name=probeGroupSort]').value = 'id'; document.querySelector('[name=probeNodeSort]').value = 'speed'; document.querySelector('#sf').requestSubmit(); })()`);
+  const settingsCheck = await ev(b, `(() => ({ oldSortFields: !!document.querySelector('[name=probeGroupSort],[name=probeNodeSort]'), hasHint: document.body.innerText.includes('手动调整探针页的显示顺序') }))()`);
+  console.log('设置页排序检查：', JSON.stringify(settingsCheck));
+
+  // 设备组手动排序：点击第一行「下移」，保存并刷新后顺序应互换
+  await shot(b, '48-设备组-手动排序.png', { url: BASE + '/?theme=light#/groups', wait: 2200, full: false });
+  const groupBefore = await ev(b, `[...document.querySelectorAll('#view tr[data-id]')].map(r => r.dataset.id)`);
+  await ev(b, `document.querySelector('#view tr[data-id] [data-a="down"]').click()`);
   await sleep(1200);
-  const sortSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => ({ group: j.settings.probeGroupSort, node: j.settings.probeNodeSort }))`);
-  console.log('探针排序已保存：', JSON.stringify(sortSaved));
-  await api('PUT', '/api/admin/settings', { siteName: 'Danke', publicProbe: true, autoUpdateAgents: true, defaultPortMin: 10000, defaultPortMax: 60000, probeGroupSort: 'default', probeNodeSort: 'default' });
+  const groupAfter = await ev(b, `[...document.querySelectorAll('#view tr[data-id]')].map(r => r.dataset.id)`);
+  const groupOrderSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => j.settings.probeGroupOrder)`);
+  console.log('设备组手动排序：', JSON.stringify({ before: groupBefore, after: groupAfter, saved: groupOrderSaved }));
+  await api('PUT', '/api/admin/device-groups/order', { ids: groupBefore });
+
+  // 节点手动排序：点击第一行「下移」，保存并刷新后顺序应互换
+  await shot(b, '49-节点-手动排序.png', { url: BASE + '/?theme=light#/nodes', wait: 2200, full: false });
+  const nodeBefore = await ev(b, `[...document.querySelectorAll('#view tr[data-id]')].map(r => r.dataset.id)`);
+  await ev(b, `document.querySelector('#view tr[data-id] [data-a="down"]').click()`);
+  await sleep(1200);
+  const nodeAfter = await ev(b, `[...document.querySelectorAll('#view tr[data-id]')].map(r => r.dataset.id)`);
+  const nodeOrderSaved = await ev(b, `fetch('/api/admin/settings', { headers: { 'x-dk': '1' } }).then(r => r.json()).then(j => j.settings.probeNodeOrder)`);
+  console.log('节点手动排序：', JSON.stringify({ before: nodeBefore, after: nodeAfter, saved: nodeOrderSaved }));
+  await api('PUT', '/api/admin/nodes/order', { ids: nodeBefore });
   // 英文登录页
+  await ev(b, `localStorage.setItem('dk_lang', 'en')`);
   await b.send('Network.clearBrowserCookies');
   await shot(b, '41-登录页-英文.png', { url: BASE + '/?theme=dark#/login', wait: 2200, full: false });
   // 手机登录页（中文）

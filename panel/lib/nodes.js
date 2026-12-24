@@ -333,41 +333,21 @@ function probeNodes(viewer, withHist) {
     if (withHist && L) item.hist = L.hist.slice(-240);
     list.push(item);
   }
-  // 探针排序：设备组和组内节点分别排序，可在「系统设置」中调整
-  const nodeSort = db.settings.probeNodeSort || db.settings.probeSort || 'default';
-  const groupSort = db.settings.probeGroupSort || 'default';
-  const total = x => (x.up || 0) + (x.down || 0);
-  const traffic = x => (x.txTotal || 0) + (x.rxTotal || 0);
-  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.group).localeCompare(String(b.group), 'zh-CN');
-  const nodeCmp = (a, b) => {
-    if (nodeSort === 'online') return Number(b.online) - Number(a.online) || byName(a, b);
-    if (nodeSort === 'speed') return total(b) - total(a) || byName(a, b);
-    if (nodeSort === 'traffic') return traffic(b) - traffic(a) || byName(a, b);
-    if (nodeSort === 'cpu') return (b.cpu || 0) - (a.cpu || 0) || byName(a, b);
-    return byName(a, b);
-  };
-  // 先按设备组汇总，再按设备组排序方式排列；组内节点按节点排序方式排列
+  // 探针顺序：由管理员在「设备组」「节点」页面手动调整（上下移动），不再自动排序
+  const groupOrder = Array.isArray(db.settings.probeGroupOrder) ? db.settings.probeGroupOrder.map(String) : [];
+  const nodeOrder = Array.isArray(db.settings.probeNodeOrder) ? db.settings.probeNodeOrder.map(String) : [];
+  const rank = (order, id) => { const i = order.indexOf(String(id)); return i < 0 ? order.length : i; };
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.id).localeCompare(String(b.id), 'zh-CN');
+  const nodeCmp = (a, b) => rank(nodeOrder, a.id) - rank(nodeOrder, b.id) || byName(a, b);
+  // 先按设备组汇总，再按手动顺序排列设备组；组内节点也按手动顺序排列
   const gmap = new Map();
   for (const x of list) {
     let g = gmap.get(x.groupId);
-    if (!g) { g = { id: x.groupId, name: x.group, online: 0, total: 0, traffic: 0, nodes: [] }; gmap.set(x.groupId, g); }
-    if (x.online) g.online++;
-    g.total += total(x);
-    g.traffic += traffic(x);
+    if (!g) { g = { id: x.groupId, name: x.group, nodes: [] }; gmap.set(x.groupId, g); }
     g.nodes.push(x);
   }
   const groupName = (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.id).localeCompare(String(b.id), 'zh-CN');
-  const groupCmp = (a, b) => {
-    if (groupSort === 'id') {
-      const an = Number(a.id), bn = Number(b.id);
-      const idCmp = Number.isFinite(an) && Number.isFinite(bn) ? an - bn : String(a.id).localeCompare(String(b.id), 'zh-CN');
-      return idCmp || groupName(a, b);
-    }
-    if (groupSort === 'online') return b.online - a.online || groupName(a, b);
-    if (groupSort === 'speed') return b.total - a.total || groupName(a, b);
-    if (groupSort === 'traffic') return b.traffic - a.traffic || groupName(a, b);
-    return groupName(a, b);
-  };
+  const groupCmp = (a, b) => rank(groupOrder, a.id) - rank(groupOrder, b.id) || groupName(a, b);
   const out = [];
   for (const g of [...gmap.values()].sort(groupCmp)) {
     g.nodes.sort(nodeCmp);

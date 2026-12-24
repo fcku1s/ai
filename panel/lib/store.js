@@ -11,8 +11,10 @@ const DEFAULT_SETTINGS = {
   publicProbe: false,       // 未登录也可查看探针（不显示 IP）
   autoUpdateAgents: true,   // 面板升级后节点自动更新
   probeSort: 'default',     // 兼容旧字段：节点排序
-  probeNodeSort: 'default', // 探针组内节点排序：default / online / speed / traffic / cpu / name
-  probeGroupSort: 'default',// 探针设备组排序：default / id / online / speed / traffic / name
+  probeNodeSort: 'default', // 兼容旧字段：探针组内节点排序
+  probeGroupSort: 'default',// 兼容旧字段：探针设备组排序
+  probeGroupOrder: [],      // 探针设备组手动顺序（设备组 ID 数组）
+  probeNodeOrder: [],       // 探针节点手动顺序（节点 ID 数组）
   defaultPortMin: 10000,  defaultPortMax: 60000,
 };
 

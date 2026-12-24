@@ -603,8 +603,29 @@ route('DELETE', '/api/admin/user-groups/:id', 'admin', ctx => {
 });
 
 /* ---------- 管理：设备组 ---------- */
+// 按管理员手动保存的顺序排列，未在顺序表里的条目追加到末尾
+function sortByOrder(list, order, fallback) {
+  const arr = Array.isArray(order) ? order.map(String) : [];
+  const rank = id => { const i = arr.indexOf(String(id)); return i < 0 ? arr.length : i; };
+  return [...list].sort((a, b) => rank(a.id) - rank(b.id) || fallback(a, b));
+}
+function saveOrder(b, allIds, field) {
+  const ids = Array.isArray(b.ids) ? b.ids.map(String) : [];
+  if (!ids.length) throw new HttpError(400, '排序列表不能为空');
+  const set = new Set(allIds);
+  const seen = new Set();
+  const out = [];
+  for (const id of ids) if (set.has(id) && !seen.has(id)) { seen.add(id); out.push(id); }
+  for (const id of allIds) if (!seen.has(id)) out.push(id);
+  db().settings[field] = out;
+  return out;
+}
 route('GET', '/api/admin/device-groups', 'admin', () => ({
-  groups: Object.values(db().deviceGroups).map(g => groupView(g, true)).sort((a, b) => Number(a.id) - Number(b.id)),
+  groups: sortByOrder(
+    Object.values(db().deviceGroups).map(g => groupView(g, true)),
+    db().settings.probeGroupOrder,
+    (a, b) => Number(a.id) - Number(b.id) || String(a.id).localeCompare(String(b.id)),
+  ),
 }));
 route('POST', '/api/admin/device-groups', 'admin', async ctx => {
   const v = groupInput(await ctx.body(), null);
@@ -613,6 +634,11 @@ route('POST', '/api/admin/device-groups', 'admin', async ctx => {
   store.audit(ctx.user, '新建设备组', `${v.name}（${v.type === 'entry' ? '入口' : '出口'}）`, ctx.ip);
   core.bumpRev();
   return { group: groupView(db().deviceGroups[id], true) };
+});
+route('PUT', '/api/admin/device-groups/order', 'admin', async ctx => {
+  const ids = saveOrder(await ctx.body(), Object.keys(db().deviceGroups), 'probeGroupOrder');
+  core.bumpRev(); store.save();
+  return { ok: true, ids };
 });
 route('PUT', '/api/admin/device-groups/:id', 'admin', async ctx => {
   const g = db().deviceGroups[ctx.params.id];
@@ -652,11 +678,20 @@ route('POST', '/api/admin/device-groups/:id/reset-traffic', 'admin', ctx => {
 
 /* ---------- 管理：节点 ---------- */
 route('GET', '/api/admin/nodes', 'admin', () => ({
-  nodes: Object.values(db().nodes).map(n => ({
-    id: n.id, name: n.name, groupId: n.groupId, group: db().deviceGroups[n.groupId]?.name || '', region: n.region, regionCode: n.regionCode,
-    connectHost: n.connectHost || '', publicIp: n.publicIp || '', version: n.version || '', online: core.isOnline(n.id), createdAt: n.createdAt,
-  })),
+  nodes: sortByOrder(
+    Object.values(db().nodes).map(n => ({
+      id: n.id, name: n.name, groupId: n.groupId, group: db().deviceGroups[n.groupId]?.name || '', region: n.region, regionCode: n.regionCode,
+      connectHost: n.connectHost || '', publicIp: n.publicIp || '', version: n.version || '', online: core.isOnline(n.id), createdAt: n.createdAt,
+    })),
+    db().settings.probeNodeOrder,
+    (a, b) => String(a.name).localeCompare(String(b.name), 'zh-CN') || String(a.id).localeCompare(String(b.id), 'zh-CN'),
+  ),
 }));
+route('PUT', '/api/admin/nodes/order', 'admin', async ctx => {
+  const ids = saveOrder(await ctx.body(), Object.keys(db().nodes), 'probeNodeOrder');
+  core.bumpRev(); store.save();
+  return { ok: true, ids };
+});
 route('PUT', '/api/admin/nodes/:id', 'admin', async ctx => {
   const n = db().nodes[ctx.params.id];
   if (!n) throw new HttpError(404, '节点不存在');

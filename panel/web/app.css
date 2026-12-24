@@ -783,7 +783,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .dash-h h3{margin:0;font:600 15px var(--font)!important;color:var(--text)}
 .dash-h span{font-size:12px}
 .on-list{display:grid;gap:10px}
-.on-row{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr) 48px;align-items:center;gap:14px}
+.on-row{display:grid;grid-template-columns:minmax(150px,220px) 48px minmax(0,1fr);align-items:center;gap:14px}
 .on-name{display:flex;align-items:center;gap:8px;min-width:0}
 .on-name .fl{width:22px;height:15px;flex:none}
 .on-title{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -794,7 +794,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .on-bar i.warn{background:var(--warn)}
 .on-bar i.bad{background:var(--bad)}
 .on-bar i.na{background:var(--line);opacity:.55}
-.on-pct{text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.on-pct{text-align:left;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 @media (max-width:1200px){.dash-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px){.dash-grid{grid-template-columns:minmax(0,1fr)}.on-row{grid-template-columns:minmax(0,1fr) 42px;gap:6px 10px}.on-bar{grid-column:1/-1;order:3}}
 @media (max-width:560px){.dash-stats,.dash-stats.three{grid-template-columns:repeat(2,minmax(0,1fr))}.dstat b{font-size:22px}.dash-card{padding:16px 14px}}
@@ -852,7 +852,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 
 /* ======================= 总览 24 小时在线：长竖条 + 渐变浮窗 ======================= */
 .on-list{display:grid;gap:14px}
-.on-row{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,1fr) 48px;align-items:center;gap:16px}
+.on-row{display:grid;grid-template-columns:minmax(150px,210px) 48px minmax(0,1fr);align-items:center;gap:16px}
 .on-name{display:flex;align-items:center;gap:8px;min-width:0}
 .on-name .fl{width:22px;height:15px;flex:none}
 .on-title{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -864,7 +864,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .on-bar i.bad{background:linear-gradient(180deg,#ff8377 0%,#ef5350 52%,#c93431 100%);box-shadow:0 0 9px rgba(239,83,80,.16)}
 .on-bar i.na{background:var(--line);opacity:.45}
 .on-bar i:hover{filter:brightness(1.25);transform:scaleX(1.14)}
-.on-pct{text-align:right;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.on-pct{text-align:left;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .on-tip{position:fixed;z-index:160;display:none;pointer-events:none;min-width:236px;max-width:330px;padding:13px 15px;border-radius:14px;background:linear-gradient(145deg,#60636c 0%,#41444b 44%,#282a2f 100%);border:1px solid rgba(255,255,255,.15);box-shadow:0 18px 48px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);color:#f3f4f6;font-size:12.5px;line-height:1.5;backdrop-filter:blur(10px)}
 .on-tip.show{display:block;animation:onTipIn .15s ease}
 @keyframes onTipIn{from{opacity:0;transform:translateY(5px)}}
@@ -1220,3 +1220,7 @@ body[data-page="login"]{background:#000}
   input,select,textarea{font-size:16px!important}
   .lg-inp{font-size:16px!important}
 }
+
+.ord-btns{display:flex;gap:4px}
+.ord-btns .btn{padding:2px 7px;min-width:26px;line-height:1.4}
+.ord-btns .btn:disabled{opacity:.3;cursor:default}
