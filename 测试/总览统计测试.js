@@ -87,6 +87,19 @@ ok(gapRow.buckets[9] === 1, '掉线前显示绿色');
 ok(gapRow.buckets[10] === 0 && gapRow.buckets[11] === 0, '机器掉线且尚未补上时显示红色');
 ok(gapRow.buckets[12] === 1, '补机上线后继续显示绿色');
 
+// 同一 30 分钟格内旧机掉线、新机稍后上线：掉线时间不能被新机在线记录覆盖
+const ovNodes = [
+  { id: 'ov-old', name: 'OV Old', region: 'OV', regionCode: 'OV', groupId: 'g1' },
+  { id: 'ov-new', name: 'OV New', region: 'OV', regionCode: 'OV', groupId: 'g1' },
+];
+mins.set('ov-old', Array.from({ length: 1440 }, (_, m) => ({ t: start + m * 60e3, on: m < 310 ? 1 : 0 })));
+mins.set('ov-new', Array.from({ length: 1440 - 320 }, (_, k) => ({ t: start + (320 + k) * 60e3, on: 1 })));
+const ovRow = api.nodeOnline24(ovNodes).find(r => r.regionCode === 'OV');
+ok(ovRow.buckets[9] === 1, '重叠场景：掉线前为绿色');
+ok(ovRow.buckets[10] === 0.67, '重叠场景：旧机中段掉线、新机靠后上线时按分钟合并，不被在线新机覆盖');
+ok(ovRow.buckets[10] < 0.99, '重叠场景：含掉线时间的格子不会显示全绿');
+ok(ovRow.buckets[11] === 1, '重叠场景：补机上线后恢复绿色');
+
 console.log('\n[掉线显示红色]');
 online.delete('sg-new');
 const rowsOff = api.nodeOnline24(nodes);
@@ -128,7 +141,7 @@ mins.set('r1', [{ t: start + 10 * slotMs + 60e3, on: 0 }]);
 mins.set('o1', [{ t: start + 10 * slotMs + 60e3, on: 0.5 }]);
 mins.set('g1n', [{ t: start + 10 * slotMs + 60e3, on: 1 }]);
 const sorted = api.nodeOnline24(sortNodes);
-ok(sorted.map(r => r.id).join(',') === 'g-r,g-o,g-g', '离线红行在前、部分在线橙行居中、全在线绿行在后');
+ok(sorted.map(r => r.groupId).join(',') === 'g-r,g-o,g-g', '离线红行在前、部分在线橙行居中、全在线绿行在后');
 
 console.log('\n[探针顺序：管理员手动调整设备组与节点顺序]');
 for (const n of nodes) db.nodes[n.id] = { ...n, createdAt: now };

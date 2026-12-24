@@ -196,7 +196,7 @@ function nodeOnline24(nodes) {
         id: key, name: n.name, region, regionCode,
         groupId: n.groupId || '', group: g?.name || '',
         online: false, buckets: new Array(slots).fill(-1),
-        nodes: [], start, slotMs,
+        nodes: [], start, slotMs, _mins: new Map(),
       };
       rows.set(key, row);
     }
@@ -208,19 +208,28 @@ function nodeOnline24(nodes) {
     });
     if (online) row.online = true;
     const mins = core.nodeMinutes(n.id) || [];
-    for (let i = 0; i < slots; i++) {
-      const from = start + i * slotMs, to = from + slotMs;
-      const pts = mins.filter(x => x.t >= from && x.t < to);
-      const v = pts.length ? pts.reduce((s, x) => s + (x.on ?? 1), 0) / pts.length : -1;
-      // 同地区多台服务器取在线率最高值：机器掉线那段时间变红，后面补机上线继续变绿
-      if (v >= 0 && v > row.buckets[i]) row.buckets[i] = v;
+    // 合并同地区多台服务器的分钟级在线状态：同一分钟只要有一台在线就算在线
+    // 这样旧机器掉线、补机稍后上线的空窗期不会被新机器的在线记录覆盖掉
+    for (const m of mins) {
+      if (m.t < start || m.t >= end) continue;
+      const t = Math.floor(m.t / 60e3) * 60e3;
+      const v = Math.max(0, Math.min(1, m.on ?? 1));
+      const prev = row._mins.get(t);
+      if (prev === undefined || v > prev) row._mins.set(t, v);
     }
   }
   const out = [...rows.values()].map(row => {
-    // 同地区只要还有一台在线，这一类就算在线；全部离线时当前格为 0（红色）
+    const sum = new Array(slots).fill(0), cnt = new Array(slots).fill(0);
+    for (const [t, v] of row._mins) {
+      const i = Math.floor((t - start) / slotMs);
+      if (i >= 0 && i < slots) { sum[i] += v; cnt[i] += 1; }
+    }
+    // 当前格实时反映在线/掉线：同地区还有一台在线就显示绿色，全部离线显示红色
     row.online = row.nodes.some(x => x.online);
+    row.buckets = cnt.map((c, i) => c ? sum[i] / c : -1);
     row.buckets[slots - 1] = row.online ? 1 : 0;
     row.buckets = row.buckets.map(v => v < 0 ? -1 : Math.round(v * 100) / 100);
+    delete row._mins;
     if (row.nodes.length > 1) row.name = row.region || row.regionCode || row.group;
     return row;
   });

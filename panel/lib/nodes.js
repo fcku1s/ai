@@ -198,11 +198,16 @@ async function agentSync(req, res) {
     os: String(mm.os || '').slice(0, 60), arch: String(mm.arch || '').slice(0, 20), kernel: String(mm.kernel || '').slice(0, 60),
   };
   L.lastSeen = now;
+  // 固定最后一份指标：节点离线（或面板重启）后探针仍显示最后关机时的速度、流量、CPU 等数据
+  node.lastM = { ...L.m };
+  node.lastMetricsAt = now;
   // 出口 IP：连接面板用的地址 + 节点上报的网卡公网地址（IPv4 / IPv6 各取一个）
   const reqIp = String(ip).replace(/^::ffff:/, '');
   const pick = (list, fam) => (Array.isArray(list) ? list : []).map(String).find(x => net.isIP(x) === fam && !isPrivateIp(x)) || '';
   L.ip4 = net.isIPv4(reqIp) ? reqIp : pick(b.ips?.v4, 4);
   L.ip6 = net.isIPv6(reqIp) && !isPrivateIp(reqIp) ? reqIp : pick(b.ips?.v6, 6);
+  if (L.ip4) node.lastIp4 = L.ip4;
+  if (L.ip6) node.lastIp6 = L.ip6;
   // IP 更换次数：记录上一次的 IPv4 / IPv6，任一变化（首次记录不算）次数 +1
   const seen = node.ipSeen || (node.ipSeen = {});
   const prev4 = seen.v4 || '', prev6 = seen.v6 || '';
@@ -301,24 +306,24 @@ function probeNodes(viewer, withHist) {
     if (!g || (g.hideInProbe && viewer !== 'admin')) continue;
     const L = live.get(n.id);
     const online = isOnline(n.id);
-    const m = L?.m || {};
+    const m = (L?.m && L.m.cpu !== undefined ? L.m : n.lastM) || {};
     const item = {
       id: n.id, name: n.name, region: n.region, regionCode: n.regionCode, group: g.name, groupId: g.id, type: g.type, online,
-      up: online ? m.up : 0, down: online ? m.down : 0, txTotal: m.txTotal || 0, rxTotal: m.rxTotal || 0,
-      cpu: online ? m.cpu : 0, mem: online ? m.mem : 0, swap: m.swap || 0, disk: m.disk || 0,
+      up: m.up || 0, down: m.down || 0, txTotal: m.txTotal || 0, rxTotal: m.rxTotal || 0,
+      cpu: m.cpu || 0, mem: m.mem || 0, swap: m.swap || 0, disk: m.disk || 0,
       memTotal: m.memTotal, memUsed: m.memUsed, diskTotal: m.diskTotal, diskUsed: m.diskUsed,
       load1: m.load1, load5: m.load5, load15: m.load15, uptime: m.uptime, tcp: m.tcp, udp: m.udp, relay: m.relay,
-      cores: m.cores, cpuModel: m.cpuModel, os: m.os, arch: m.arch, kernel: m.kernel, version: n.version, lastSeen: L?.lastSeen || null,
+      cores: m.cores, cpuModel: m.cpuModel, os: m.os, arch: m.arch, kernel: m.kernel, version: n.version, lastSeen: L?.lastSeen || n.lastSeen || null,
     };
-    if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || ''; item.ip6 = L?.ip6 || ''; item.uninstall = !!n.uninstall; }
+    if (viewer === 'admin') { item.ip = n.publicIp || ''; item.ip4 = L?.ip4 || n.lastIp4 || ''; item.ip6 = L?.ip6 || n.lastIp6 || ''; item.uninstall = !!n.uninstall; }
     item.showIp = g.probeIp !== false;
     item.ipChanges = n.ipChanges || 0;
     item.ipChangedAt = n.ipChangedAt || null;
-    item.has6 = !!L?.ip6;
-    item.regionCode6 = L?.ip6 ? (n.regionCode6 || '') : '';
+    item.has6 = !!(L?.ip6 || n.lastIp6);
+    item.regionCode6 = item.has6 ? (n.regionCode6 || '') : '';
     // 掉线信息：离线起始时间、最近 1 小时掉线次数、近 60 分钟每 2 分钟的在线率
     const t = Date.now();
-    item.offSince = online ? null : (L?.lastSeen || null);
+    item.offSince = online ? null : (L?.lastSeen || n.lastSeen || null);
     // 离线后，同一地区出现了更晚接入的在线节点（新机器替换），离线时长停止计时
     if (!online && n.regionCode && item.offSince) {
       const sub = (onlineByRegion.get(n.regionCode) || []).find(x => x.id !== n.id && (x.createdAt || 0) > item.offSince);

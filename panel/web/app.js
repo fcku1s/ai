@@ -1010,21 +1010,23 @@ PAGES.probe = async view => {
   const update = n => {
     const el = $(`#glist tr[data-id="${CSS.escape(n.id)}"]`);
     if (!el) return;
-    setH(el, 'rate', n.online ? `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>` : '-');
-    setH(el, 'uptime', n.online ? nyUptime(n.uptime) : `<span class="ny-off">${LANG === 'en' ? 'Offline' : '离线'}</span>`);
+    // 离线后继续显示最后关机时的速度、流量、CPU / 内存 / 存储等数据
+    setH(el, 'rate', `<span style="color:${speedColor(n.up)}">${nyRate(n.up)}<i class="u">↑</i></span><br><span style="color:${speedColor(n.down)}">${nyRate(n.down)}<i class="d">↓</i></span>`);
+    setH(el, 'uptime', n.uptime ? nyUptime(n.uptime) : `<span class="ny-off">${n.online ? '—' : (LANG === 'en' ? 'Offline' : '离线')}</span>`);
     setH(el, 'traffic', `${nyBytes(n.txTotal)}<i class="u">↑</i><br>${nyBytes(n.rxTotal)}<i class="d">↓</i>`);
     const tip = (k, text) => { const x = $(`[data-f="${k}"]`, el); if (x) x.dataset.tip = text; };
     // 鼠标悬停提示：速率看连接数，开机时长看时间，CPU/内存/存储看明细，IP 看完整地址
+    const bootAt = n.uptime ? (n.lastSeen || Date.now()) - n.uptime * 1000 : 0;
     if (LANG === 'en') {
       tip('rate', `TCP connections: ${n.tcp ?? 0}\nUDP relay sessions: ${n.udp ?? 0}`);
-      tip('uptime', `Boot time: ${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\nLast seen: ${fmtT(n.lastSeen)}\nLast sync: ${fmtT(n.lastSeen)}`);
+      tip('uptime', `Boot time: ${bootAt ? fmtT(bootAt) : '—'}\nLast seen: ${fmtT(n.lastSeen)}\nLast sync: ${fmtT(n.lastSeen)}`);
       tip('traffic', `Total upload: ${nyBytes(n.txTotal)}\nTotal download: ${nyBytes(n.rxTotal)}`);
       tip('cpu', `CPU: ${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} cores`);
       tip('mem', `Memory: ${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
       tip('disk', `Storage: ${nyBytes(n.diskUsed)} / ${nyBytes(n.diskTotal)}`);
     } else {
       tip('rate', `TCP 连接：${n.tcp ?? 0}\nUDP 转发会话：${n.udp ?? 0}`);
-      tip('uptime', `开机启动时间：${n.online && n.uptime ? fmtT(Date.now() - n.uptime * 1000) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
+      tip('uptime', `开机启动时间：${bootAt ? fmtT(bootAt) : '—'}\n最近在线：${fmtT(n.lastSeen)}\n最近同步：${fmtT(n.lastSeen)}`);
       tip('traffic', `累计上传：${nyBytes(n.txTotal)}\n累计下载：${nyBytes(n.rxTotal)}`);
       tip('cpu', `CPU：${(n.cpu || 0).toFixed(1)}% · ${n.cores || '?'} 核`);
       tip('mem', `内存：${nyBytes(n.memUsed)} / ${nyBytes(n.memTotal)}`);
@@ -1328,12 +1330,13 @@ PAGES.dashboard = async view => {
     const rowStart = n.start || Math.ceil(Date.now() / slotMs) * slotMs - 48 * slotMs;
     const title = n.region || n.group || n.name || '';
     const sub = n.group && n.region && n.group !== n.region ? n.group : '';
-    const dotCls = !n.online ? 'bad' : buckets.some(v => v >= 0 && v < 0.99) ? 'warn' : 'ok';
+    const dotCls = n.online ? 'ok' : 'bad';
     return `<div class="on-row" data-r="${r}">
       <div class="on-name"><span class="dot ${dotCls}"></span>${n.regionCode ? flagHtml(n.regionCode) : ''}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
       <div class="on-bar">${buckets.map((v, i) => {
-        const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
+        // 只要这一格内有掉线时间就标红；完全在线才显示绿色
+        const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : 'bad';
         const lab = esc(fmtSlot(rowStart + i * slotMs, slotMs));
         // 每 30 分钟一格 → 4 根超细竖条；反转显示，最左是现在，向右是 24 小时前
         return Array.from({ length: 4 }, () => `<i class="${cls}" data-i="${i}" aria-label="${lab}"></i>`).join('');
@@ -1345,7 +1348,7 @@ PAGES.dashboard = async view => {
     const rowStart = row.start || Math.ceil(Date.now() / slotMs) * slotMs - 48 * slotMs;
     const from = rowStart + i * slotMs;
     const v = (row.buckets || [])[i];
-    const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
+    const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : 'bad';
     const label = v < 0 ? tr('无数据') : v >= 0.99 ? tr('在线') : v > 0 ? tr('部分在线') : tr('掉线');
     const pct = v < 0 ? '—' : Math.round(v * 100) + '%';
     const nodes = row.nodes || [];

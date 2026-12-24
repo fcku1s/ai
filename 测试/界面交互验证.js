@@ -252,6 +252,9 @@ const ev = async (b, expr) => {
     };
   })()`);
   console.log('探针分组上下排列检查：', JSON.stringify(probeCheck));
+  const offlineKeep = await ev(b, `(() => { const tr = document.querySelector('#glist tr[data-id="${kr}"]'); return { off: tr?.classList.contains('off'), rate: tr?.querySelector('[data-f="rate"]')?.innerText.trim(), traffic: tr?.querySelector('[data-f="traffic"]')?.innerText.trim(), cpu: tr?.querySelector('[data-f="cpu"]')?.innerText.trim(), uptime: tr?.querySelector('[data-f="uptime"]')?.innerText.trim() }; })()`);
+  console.log('离线节点保留最后数据：', JSON.stringify(offlineKeep));
+  if (!offlineKeep.off || !offlineKeep.rate || offlineKeep.rate === '-' || /^0\.0%/.test(offlineKeep.cpu || '')) throw new Error('离线节点没有保留最后关机数据');
   // 节点详情：实时 / 1 小时 / 24 小时
   await ev(b, `(() => { const tr = document.querySelector('#glist tr[data-id="${hk}"]'); tr.querySelector('[data-a="info"]').click(); })()`);
   await sleep(1400);
