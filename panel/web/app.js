@@ -1322,8 +1322,7 @@ PAGES.dashboard = async view => {
       <div class="on-name"><span class="dot ${n.online ? 'ok' : 'bad'}"></span>${flagHtml(n.regionCode)}<span class="on-title">${esc(title)}</span>${sub ? `<span class="on-grp">${esc(sub)}</span>` : ''}</div>
       <div class="on-bar">${buckets.map((v, i) => {
         const cls = v < 0 ? 'na' : v >= 0.99 ? 'ok' : v > 0 ? 'warn' : 'bad';
-        const h = cls === 'warn' ? Math.max(18, Math.round(v * 100)) : 100;
-        return `<i class="${cls}" style="height:${h}%" data-i="${i}" aria-label="${esc(fmtSlot(rowStart + i * slotMs, slotMs))}"></i>`;
+        return `<i class="${cls}" data-i="${i}" aria-label="${esc(fmtSlot(rowStart + i * slotMs, slotMs))}"></i>`;
       }).join('')}</div>
       <span class="on-pct">${pct == null ? '—' : pct + '%'}</span>
     </div>`;

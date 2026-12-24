@@ -1028,11 +1028,16 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .pfull .ny-tbl th{padding-left:10px;padding-right:10px}
 
 /* ======================= 总览改版：状态/峰值时段/24h 平均速度 ======================= */
+/* 状态条：连续色带，不分格、不一条一条断开；时间从左往右 */
+.on-bar{display:flex;gap:0;height:38px;align-items:stretch;border-radius:6px;overflow:hidden;background:var(--line)}
+.on-bar i{display:block;flex:1 1 0;min-width:0;height:100%!important;min-height:0!important;border-radius:0!important;background:var(--line);transition:filter .15s ease;position:relative}
+.on-bar i+i{margin-left:-1px}
 .on-bar i.ok{background:#3cc47a!important;box-shadow:none!important}
 .on-bar i.warn{background:#e2a63d!important;box-shadow:none!important}
 .on-bar i.bad{background:#ef5350!important;box-shadow:none!important}
 .on-bar i.na{background:var(--line)!important;opacity:.5!important}
-.on-bar i:hover{filter:brightness(1.12);transform:scaleX(1.12)}
+.on-bar i:hover{filter:brightness(1.14);transform:none!important}
+@media (max-width:900px){.on-bar{height:32px;border-radius:5px}}
 .dstat .progress{margin-top:10px}
 .dash-h.avg-h{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
 .peak-row{padding:11px 0}
@@ -1065,10 +1070,11 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 }
 
 /* ======================= 探针：按分组纵向排列（每组总速度 + 该组服务器） ======================= */
-.ny-gsec{margin-bottom:26px}
+/* 宽度与之前一致：桌面端 80% 居中、最窄 1242px；手机端 100% */
+.ny-gsec{width:80%;min-width:1242px;max-width:100%;margin:0 auto 26px}
 .ny-gsec:last-child{margin-bottom:0}
 .ny-ghead{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.ny-gsec .ny-body{width:100%;max-width:100%;margin:0;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.ny-gsec .ny-body{width:100%;min-width:0;max-width:100%;margin:0;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .ny-gsec .ny-tbl{width:100%}
 .ny-empty-box{padding:34px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .ny-tbl th,.ny-tbl td{vertical-align:middle}
@@ -1076,7 +1082,7 @@ details.adv{background:var(--panel2);border-color:var(--line);border-radius:10px
 .ny-gsec .ny-chip{display:inline-flex;align-items:center;gap:10px}
 .ny-gsec .ny-gspeed{gap:24px}
 @media (max-width:860px){
-  .ny-gsec{margin-bottom:20px}
+  .ny-gsec{width:100%;min-width:0;margin-bottom:20px}
   .ny-gsec .ny-tbl{width:max-content;min-width:100%}
   .ny-ghead{margin-bottom:8px}
   .ny-gsec .ny-chip{gap:8px}
